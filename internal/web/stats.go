@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -13,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/henteko/murder-mystery-factory/internal/config"
 	"github.com/henteko/murder-mystery-factory/internal/state"
 )
 
@@ -357,6 +359,10 @@ var (
 	looseReq  = regexp.MustCompile(`['"]expr['"]:\s*['"]([^'"]+)['"],\s*['"]message['"]:\s*['"]([^'"]+)['"]`)
 	looseText = regexp.MustCompile(`(?m)^(?:error|warning)\s+([A-Z]\d{3})\s+(.+)$`)
 	looseNG   = regexp.MustCompile(`(?m)^\s*(?:NG|FAIL|✗)\s+(.+)$`)
+	// 「H004 [{'name': 'character', 'value': 'kenta'}, ...]」のように、コードと箇所だけを並べた形
+	looseCodeArgs = regexp.MustCompile(`\b([A-Z]\d{3})\b[\s:]*(\[\{[^\]]*\])`)
+	// 「check.errors = 5 で、== 0 を満たしません」のように、条件の不足の文だけを並べた形
+	looseReqText = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_.()]*) = (-?[0-9.]+) で、([^\n]+?) を満たしません`)
 )
 
 func looseFindings(res string) []string {
@@ -391,7 +397,88 @@ func looseFindings(res string) []string {
 	for _, m := range looseNG.FindAllStringSubmatch(res, -1) {
 		out = append(out, "[条件の不足] "+strings.TrimSpace(m[1]))
 	}
+
+	// コードがすでに拾えたもの(同じ違反を二重に数えないため)
+	got := map[string]bool{}
+	for _, x := range out {
+		if len(x) > 6 && x[0] == '[' && x[5] == ']' {
+			got[x[1:5]] = true
+		}
+	}
+	rules := mmcheckRules()
+	// コードと箇所だけの形: 説明とヒントは mmcheck rules から補う
+	for _, m := range looseCodeArgs.FindAllStringSubmatch(res, -1) {
+		code := m[1]
+		r, known := rules[code]
+		if !known {
+			continue
+		}
+		var args []string
+		for _, a := range looseArg.FindAllStringSubmatch(m[2], 6) {
+			args = append(args, a[1]+"="+a[2])
+		}
+		line := "[" + code + "] " + r.Message
+		if len(args) > 0 {
+			line += "(" + strings.Join(args, ", ") + ")"
+		}
+		if r.Hint != "" {
+			line += " → " + r.Hint
+		}
+		out = append(out, line)
+		got[code] = true
+	}
+	// 説明だけの形: mmcheck rules の説明の文が出力にあれば、そのコードとヒントを補う
+	for code, r := range rules {
+		if got[code] || r.Message == "" || !strings.Contains(res, r.Message) {
+			continue
+		}
+		line := "[" + code + "] " + r.Message
+		if r.Hint != "" {
+			line += " → " + r.Hint
+		}
+		out = append(out, line)
+		got[code] = true
+	}
+	// 条件の不足の文だけの形
+	for _, m := range looseReqText.FindAllString(res, -1) {
+		out = append(out, "[条件の不足] "+strings.TrimSpace(m))
+	}
 	return dedupe(out)
+}
+
+// ruleInfo は mmcheck rules の 1 件。
+type ruleInfo struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Hint    string `json:"hint"`
+}
+
+var (
+	rulesOnce sync.Once
+	rulesMap  map[string]ruleInfo
+)
+
+// mmcheckRules は mmcheck rules の一覧(コード → 説明・ヒント)。最初に 1 度だけ読む。
+func mmcheckRules() map[string]ruleInfo {
+	rulesOnce.Do(func() {
+		rulesMap = map[string]ruleInfo{}
+		bin := config.Default().MMCheck
+		if bin == "" {
+			return
+		}
+		out, err := exec.Command(bin, "rules", "--format", "json").Output()
+		if err != nil {
+			return
+		}
+		var list []ruleInfo
+		if json.Unmarshal(out, &list) != nil {
+			return
+		}
+		for _, r := range list {
+			rulesMap[r.Code] = r
+		}
+	})
+	return rulesMap
 }
 
 func dedupe(xs []string) []string {
