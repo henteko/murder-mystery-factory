@@ -62,7 +62,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `使い方:
   mmf run --players 4 --duration 180 --setting "孤島の洋館" [--scenario-budget 10m] [--testplay-limit 10m]
-  mmf resume <run>
+  mmf resume [--scenario-budget 30m] [--reset-budget] <run>
   mmf status <run>
 補助(マスターとエージェント用): agent, wait, player, ask, note, gate
 `)
@@ -155,16 +155,26 @@ func cmdRun(args []string) error {
 }
 
 func cmdResume(args []string) error {
-	if len(args) < 1 {
-		return errors.New("mmf resume <run>")
+	fs := flag.NewFlagSet("resume", flag.ExitOnError)
+	budget := fs.Duration("scenario-budget", 0, "シナリオの制限時間を変える(使った時間は引き継ぐ。例: 30m)")
+	reset := fs.Bool("reset-budget", false, "シナリオの制限時間の使った時間を 0 に戻す")
+	_ = fs.Parse(args)
+	if fs.NArg() < 1 {
+		return errors.New("mmf resume [--scenario-budget 30m] [--reset-budget] <run>")
 	}
-	runDir, err := resolveRun(args[0])
+	runDir, err := resolveRun(fs.Arg(0))
 	if err != nil {
 		return err
 	}
 	cfg, err := config.Load(filepath.Join(runDir, "config.json"))
 	if err != nil {
 		return err
+	}
+	if *budget > 0 {
+		cfg.ScenarioBudget.Duration = *budget
+		if err := cfg.Save(filepath.Join(runDir, "config.json")); err != nil {
+			return err
+		}
 	}
 	if err := requireHC(); err != nil {
 		return err
@@ -178,13 +188,14 @@ func cmdResume(args []string) error {
 		fmt.Printf("%s(%s)から再開します\n", st.Status, st.Reason)
 		st.Status, st.Reason, st.BadReports = state.StatusRunning, "", 0
 		st.Attempts[st.Phase] = 1
-		if !st.ScenarioPassed {
-			st.ScenarioBudgetUsed = 0
-		}
-		if err := st.Save(runDir); err != nil {
-			return err
-		}
 	}
+	if *reset {
+		st.ScenarioBudgetUsed = 0
+	}
+	if err := st.Save(runDir); err != nil {
+		return err
+	}
+	fmt.Printf("シナリオの制限時間: %s(使用済み %.0f 秒)\n", cfg.ScenarioBudget, st.ScenarioBudgetUsed)
 	return runLoop(runDir, cfg)
 }
 
