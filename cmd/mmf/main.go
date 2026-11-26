@@ -26,6 +26,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -62,7 +63,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `使い方:
   mmf run --players 4 --duration 180 --setting "孤島の洋館" [--scenario-budget 10m] [--testplay-limit 10m]
-  mmf resume [--scenario-budget 30m] [--reset-budget] <run>
+  mmf resume [--scenario-budget 30m] [--reset-budget] [--testplay-limit 25m] [--more-entries phase=n]... <run>
   mmf status <run>
 補助(マスターとエージェント用): agent, wait, player, ask, note, gate
 `)
@@ -78,7 +79,7 @@ func cmdRun(args []string) error {
 	runsDir := fs.String("runs", "runs", "生成ごとの作業ディレクトリを置く場所(trust 済みのディレクトリの中にする)")
 	cfgPath := fs.String("config", "", "設定ファイル(JSON)。省略時は既定値")
 	budget := fs.Duration("scenario-budget", 0, "骨子作成から最初の mmcheck 合格までの制限時間(既定 10m)")
-	tpLimit := fs.Duration("testplay-limit", 0, "テストプレイ 1 回の制限時間(既定 10m)")
+	tpLimit := fs.Duration("testplay-limit", 0, "テストプレイ 1 回の制限時間(既定 25m)")
 	master := fs.String("master-model", "", "マスターのモデル")
 	agentModel := fs.String("agent-model", "", "サブエージェントのモデル")
 	playerModel := fs.String("player-model", "", "プレイヤーのモデル")
@@ -158,6 +159,9 @@ func cmdResume(args []string) error {
 	fs := flag.NewFlagSet("resume", flag.ExitOnError)
 	budget := fs.Duration("scenario-budget", 0, "シナリオの制限時間を変える(使った時間は引き継ぐ。例: 30m)")
 	reset := fs.Bool("reset-budget", false, "シナリオの制限時間の使った時間を 0 に戻す")
+	tpLimit := fs.Duration("testplay-limit", 0, "テストプレイ 1 回の制限時間を変える(例: 25m)")
+	var extra entriesFlag
+	fs.Var(&extra, "more-entries", "フェーズに入れる回数の上限を、今の回数 + n にする(例: scenario.testplay=4)。何度でも指定できる")
 	_ = fs.Parse(args)
 	if fs.NArg() < 1 {
 		return errors.New("mmf resume [--scenario-budget 30m] [--reset-budget] <run>")
@@ -170,17 +174,27 @@ func cmdResume(args []string) error {
 	if err != nil {
 		return err
 	}
-	if *budget > 0 {
-		cfg.ScenarioBudget.Duration = *budget
-		if err := cfg.Save(filepath.Join(runDir, "config.json")); err != nil {
-			return err
-		}
-	}
 	if err := requireHC(); err != nil {
 		return err
 	}
 	st, err := state.Load(runDir)
 	if err != nil {
+		return err
+	}
+	if *budget > 0 {
+		cfg.ScenarioBudget.Duration = *budget
+	}
+	if *tpLimit > 0 {
+		cfg.TestplayLimit.Duration = *tpLimit
+	}
+	for phase, n := range extra {
+		if cfg.MaxPhaseEntries == nil {
+			cfg.MaxPhaseEntries = map[string]int{}
+		}
+		cfg.MaxPhaseEntries[phase] = st.Attempts[phase] + n
+		fmt.Printf("%s の上限: %d 回(今 %d 回)\n", phase, cfg.MaxPhaseEntries[phase], st.Attempts[phase])
+	}
+	if err := cfg.Save(filepath.Join(runDir, "config.json")); err != nil {
 		return err
 	}
 	if st.Status != state.StatusRunning {
@@ -390,6 +404,27 @@ func cmdGate(args []string) error {
 }
 
 // ---- 補助 ----
+
+// entriesFlag は --more-entries phase=n の集まり。
+type entriesFlag map[string]int
+
+func (e *entriesFlag) String() string { return fmt.Sprint(map[string]int(*e)) }
+
+func (e *entriesFlag) Set(v string) error {
+	phase, num, ok := strings.Cut(v, "=")
+	var n int
+	if _, err := fmt.Sscan(num, &n); !ok || err != nil || n < 1 {
+		return fmt.Errorf("phase=n の形で指定してください: %q", v)
+	}
+	if !slices.Contains(state.Ordered, phase) {
+		return fmt.Errorf("知らないフェーズです: %s", phase)
+	}
+	if *e == nil {
+		*e = entriesFlag{}
+	}
+	(*e)[phase] = n
+	return nil
+}
 
 func loadEnv(run string) (agent.Env, error) {
 	runDir, err := resolveRun(run)

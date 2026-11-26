@@ -22,6 +22,7 @@ hc run --name mmf bin/mmf run --players 4 --duration 180 --setting "吹雪の山
 bin/mmf status runs/<run-id>    # 状態と直近の遷移
 bin/mmf resume runs/<run-id>    # 止まった(giveup・error・中断)生成を続ける
 bin/mmf resume --scenario-budget 30m runs/<run-id>   # 制限時間を延ばして続ける(使った時間は引き継ぐ。0 から測るなら --reset-budget)
+bin/mmf resume --more-entries scenario.testplay=4 runs/<run-id>   # 上限に達したフェーズを、今の回数からさらに 4 回まで許す
 ```
 
 生成ごとの作業ディレクトリは `runs/<run-id>/`。trust 済みのこのリポジトリの中に置く(外に置くと、サブエージェントが trust の確認画面で止まる)。
@@ -29,7 +30,7 @@ bin/mmf resume --scenario-budget 30m runs/<run-id>   # 制限時間を延ばし�
 | オプション | 既定 | 意味 |
 |---|---|---|
 | `--scenario-budget` | `10m` | 骨子作成から最初の mmcheck 合格までの制限時間。超えたら giveup |
-| `--testplay-limit` | `10m` | テストプレイ 1 回の制限時間 |
+| `--testplay-limit` | `25m` | テストプレイ 1 回の制限時間 |
 | `--master-model` / `--agent-model` / `--player-model` | opus / opus / sonnet | モデル |
 | `--permission-mode` | `auto` | マスターとサブエージェントの claude の権限モード |
 | `--config` | — | 設定ファイル(JSON)。項目は `runs/<id>/config.json` と同じ |

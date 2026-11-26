@@ -76,7 +76,7 @@ func Default() Config {
 		PlayerModel:    "sonnet",
 		PermissionMode: "auto",
 		ScenarioBudget: Duration{10 * time.Minute},
-		TestplayLimit:  Duration{10 * time.Minute},
+		TestplayLimit:  Duration{25 * time.Minute},
 		IterationLimit: Duration{60 * time.Minute},
 		// scenario.yaml に戻るたびに、資料・整合性・レビュー・mmcheck も 1 周するので、
 		// それらの上限は scenario.yaml の上限より大きくしておく(既定の 15)。
