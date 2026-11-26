@@ -86,7 +86,7 @@ func cmdRun(args []string) error {
 	setting := fs.String("setting", "", "舞台設定(例: 学校、クローズドサークル)")
 	runsDir := fs.String("runs", "runs", "生成ごとの作業ディレクトリを置く場所(trust 済みのディレクトリの中にする)")
 	cfgPath := fs.String("config", "", "設定ファイル(JSON)。省略時は既定値")
-	budget := fs.Duration("scenario-budget", 0, "骨子作成から最初の mmcheck 合格までの制限時間(既定 10m)")
+	budget := fs.Duration("scenario-budget", 0, "骨子作成から最初の mmcheck 合格までの制限時間(既定 20m)")
 	tpLimit := fs.Duration("testplay-limit", 0, "テストプレイ 1 回の制限時間(既定 25m)")
 	master := fs.String("master-model", "", "マスターのモデル")
 	agentModel := fs.String("agent-model", "", "サブエージェントのモデル")

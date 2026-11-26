@@ -53,20 +53,21 @@ var IsolationFlags = []string{"--no-chrome", "--strict-mcp-config"}
 // Vars はプロンプトのテンプレートに渡す値。
 func (e Env) Vars(extra map[string]any) map[string]any {
 	v := map[string]any{
-		"RunDir":          e.RunDir,
-		"RunID":           e.State.RunID,
-		"Phase":           e.State.Phase,
-		"Attempt":         e.State.Attempt(),
-		"Iteration":       e.State.Iteration,
-		"Players":         e.State.Input.Players,
-		"Duration":        e.State.Input.Duration,
-		"Setting":         e.State.Input.Setting,
-		"MMF":             e.Cfg.MMF,
-		"MMCheck":         e.Cfg.MMCheck,
-		"Assets":          e.Cfg.Assets,
-		"Checker":         filepath.Dir(filepath.Dir(e.Cfg.MMCheck)),
-		"HF":              "npx --yes hyperframes@" + e.Cfg.HFVersion,
-		"TestplayMinutes": int(e.Cfg.TestplayLimit.Minutes()),
+		"RunDir":                e.RunDir,
+		"RunID":                 e.State.RunID,
+		"Phase":                 e.State.Phase,
+		"Attempt":               e.State.Attempt(),
+		"Iteration":             e.State.Iteration,
+		"Players":               e.State.Input.Players,
+		"Duration":              e.State.Input.Duration,
+		"Setting":               e.State.Input.Setting,
+		"MMF":                   e.Cfg.MMF,
+		"MMCheck":               e.Cfg.MMCheck,
+		"Assets":                e.Cfg.Assets,
+		"Checker":               filepath.Dir(filepath.Dir(e.Cfg.MMCheck)),
+		"HF":                    "npx --yes hyperframes@" + e.Cfg.HFVersion,
+		"TestplayMinutes":       int(e.Cfg.TestplayLimit.Minutes()),
+		"ScenarioBudgetMinutes": int(e.Cfg.ScenarioBudget.Minutes()),
 	}
 	for k, x := range extra {
 		v[k] = x

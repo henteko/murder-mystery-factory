@@ -50,7 +50,7 @@ master (claude -p、1 反復につき 1 つの仕事)
 scenario:
   concept → concept.review ─✗→ concept
      ↓✓
-  yaml.draft → [Go: mmcheck] ─✗→ yaml.draft      ← 10 分の制限時間の対象はここまで
+  yaml.draft → [Go: mmcheck] ─✗→ yaml.draft      ← シナリオの制限時間(既定 20 分)の対象はここまで
      ↓✓
   handouts → consistency ─✗→ handouts / yaml.draft
      ↓✓
@@ -69,7 +69,7 @@ final:    [Go: 全成果物を再検査] ─✗→ 該当フェーズへ戻す /
 
 | 対象 | 上限 | 超えたとき |
 |---|---|---|
-| シナリオの骨子作成〜 Go 側の mmcheck 合格 | 10 分(反復をまたいだ実時間の合計) | giveup で終了 |
+| シナリオの骨子作成〜 Go 側の mmcheck 合格 | 20 分(当初 10 分。反復をまたいだ実時間の合計) | giveup で終了 |
 | テストプレイ 1 回 | 25 分(当初 10 分。下の §9 を参照) | その回は時間切れとして judge が判定する |
 | あらすじ・PV の差し戻し | フェーズごとに N 回(初期値は 3 回) | giveup で終了 |
 | 1 反復の `claude -p` | 実時間のタイムアウト(Go の `context.WithTimeout`) | 強制終了し、次の反復で再開する |

@@ -9,4 +9,4 @@
 
 次のフェーズ: `scenario.check`(mmf が mmcheck で検査する)
 
-{{if not .ScenarioPassed}}**時間の制限**: 最初の mmcheck 合格まで、合計約 10 分の制限時間があります(使った時間は `state.json` の `scenario_budget_used` 秒)。scenario-writer には、`{{.MMF}} gate scenario --run {{.RunDir}}` で自分で検査しながら、合格を最優先に急ぐよう伝えてください。{{end}}
+{{if not .ScenarioPassed}}**時間の制限**: 最初の mmcheck 合格まで、合計約 {{.ScenarioBudgetMinutes}} 分の制限時間があります(使った時間は `state.json` の `scenario_budget_used` 秒)。scenario-writer には、`{{.MMF}} gate scenario --run {{.RunDir}}` で自分で検査しながら、合格を最優先に急ぐよう伝えてください。{{end}}

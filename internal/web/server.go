@@ -515,7 +515,7 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if _, err := time.ParseDuration(o.v); err != nil {
-			httpErr(w, http.StatusBadRequest, o.flag+" の値が正しくありません(例: 10m)")
+			httpErr(w, http.StatusBadRequest, o.flag+" の値が正しくありません(例: 20m)")
 			return
 		}
 		args = append(args, o.flag, o.v)

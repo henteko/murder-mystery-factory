@@ -74,7 +74,7 @@ func Default() Config {
 		AgentModel:     "opus",
 		PlayerModel:    "sonnet",
 		PermissionMode: "auto",
-		ScenarioBudget: Duration{10 * time.Minute},
+		ScenarioBudget: Duration{20 * time.Minute},
 		TestplayLimit:  Duration{25 * time.Minute},
 		IterationLimit: Duration{60 * time.Minute},
 		// scenario.yaml に戻るたびに、資料・整合性・レビュー・mmcheck も 1 周するので、

@@ -63,7 +63,7 @@ bin/mmf resume --goto synopsis.draft runs/<run-id>   # 途中のフェーズを�
 
 | オプション | 既定 | 意味 |
 |---|---|---|
-| `--scenario-budget` | `10m` | 骨子作成から最初の mmcheck 合格までの制限時間。超えたら giveup |
+| `--scenario-budget` | `20m` | 骨子作成から最初の mmcheck 合格までの制限時間。超えたら giveup |
 | `--testplay-limit` | `25m` | テストプレイ 1 回の制限時間 |
 | `--master-model` / `--agent-model` / `--player-model` | opus / opus / sonnet | モデル |
 | `--permission-mode` | `auto` | マスターとサブエージェントの claude の権限モード |
