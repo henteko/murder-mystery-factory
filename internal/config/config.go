@@ -78,17 +78,19 @@ func Default() Config {
 		ScenarioBudget: Duration{10 * time.Minute},
 		TestplayLimit:  Duration{10 * time.Minute},
 		IterationLimit: Duration{60 * time.Minute},
+		// scenario.yaml に戻るたびに、資料・整合性・レビュー・mmcheck も 1 周するので、
+		// それらの上限は scenario.yaml の上限より大きくしておく(既定の 15)。
+		// シナリオの作り直しの実質的な歯止めは scenario.yaml と scenario.testplay の上限。
 		MaxPhaseEntries: map[string]int{
 			"scenario.concept":  5,
-			"scenario.yaml":     10,
-			"scenario.handouts": 6,
+			"scenario.yaml":     12,
 			"scenario.testplay": 4,
 			"synopsis.draft":    4,
 			"pv.plan":           4,
 			"pv.assets":         4,
 			"pv.build":          6,
 		},
-		DefaultMaxEntry: 8,
+		DefaultMaxEntry: 15,
 		MaxBadReports:   3,
 	}
 }
