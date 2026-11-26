@@ -187,7 +187,7 @@ func (r *Runner) runMaster(ctx context.Context, st *state.State, iterDir, prompt
 	ms := fmt.Sprint(int(timeout.Milliseconds()))
 	script := `cd "$1" || exit 1
 export BASH_DEFAULT_TIMEOUT_MS="$9" BASH_MAX_TIMEOUT_MS="$9"
-exec "$2" -p --model "$3" --permission-mode "$4" --add-dir "$5" --add-dir "$6" --output-format stream-json --verbose < "$7" > "$8/stream.jsonl" 2> "$8/stderr.log"`
+exec "$2" -p --no-chrome --strict-mcp-config --model "$3" --permission-mode "$4" --add-dir "$5" --add-dir "$6" --output-format stream-json --verbose < "$7" > "$8/stream.jsonl" 2> "$8/stderr.log"`
 	env := agent.Env{Cfg: r.Cfg, RunDir: r.RunDir, State: st}
 	name := env.TermName(fmt.Sprintf("master-%d", st.Iteration))
 	return r.HC.RunFG(ctx, hcx.RunOpts{
@@ -232,7 +232,7 @@ func (r *Runner) runGate(st *state.State) {
 		res = gate.Final(r.Cfg, r.RunDir, st.Input.Players)
 	}
 	p, _ := res.Write(r.RunDir, fmt.Sprintf("%s-%d", phase, attempt))
-	r.logf("検査 %s(%d 回目): %s → %s", phase, attempt, okNG(res.OK), oneLine(res.Summary))
+	r.logf("検査 %s(%d 回目): %s →%s", phase, attempt, okNG(res.OK), oneLine(res.Summary))
 
 	switch {
 	case phase == state.Final && res.OK:

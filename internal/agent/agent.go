@@ -46,6 +46,10 @@ func (e Env) TermName(short string) string {
 
 var nameRe = regexp.MustCompile(`^[a-z0-9_-]{1,24}$`)
 
+// IsolationFlags は、マスターとエージェントから Chrome と MCP のツールを外すオプション。
+// --tools "" では MCP のツールが残るため(プレイヤーが Chrome で file:// を開けば他人の資料を読めてしまう)。
+var IsolationFlags = []string{"--no-chrome", "--strict-mcp-config"}
+
 // Vars はプロンプトのテンプレートに渡す値。
 func (e Env) Vars(extra map[string]any) map[string]any {
 	v := map[string]any{
@@ -105,6 +109,7 @@ func (e Env) Spawn(o SpawnOpts) (*hcx.Launch, error) {
 		return nil, err
 	}
 	argv := []string{e.Cfg.Claude, "--model", model, "--permission-mode", e.Cfg.PermissionMode}
+	argv = append(argv, IsolationFlags...)
 	argv = append(argv, e.addDirs()...)
 	argv = append(argv, "--", msg)
 	return e.HC.RunBG(hcx.RunOpts{
@@ -222,7 +227,8 @@ func (e Env) SpawnPlayer(round, tp int, char, name, handoutPath string) (*hcx.La
 	return e.HC.RunBG(hcx.RunOpts{
 		Name: e.TermName(name), Cwd: dir,
 		Labels: map[string]string{"mmf": e.State.RunID, "role": "player", "char": char},
-	}, e.Cfg.Claude, "--model", e.Cfg.PlayerModel, "--tools", "", "--", msg)
+	}, append(append([]string{e.Cfg.Claude, "--model", e.Cfg.PlayerModel, "--tools", ""}, IsolationFlags...),
+		"--disable-slash-commands", "--", msg)...)
 }
 
 // Ask はプレイヤーに話しかけ、返答を返す。会話はログに残す。
