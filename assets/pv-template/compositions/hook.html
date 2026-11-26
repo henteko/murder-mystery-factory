@@ -1,0 +1,52 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Noto Sans JP", sans-serif;
+      color: #f2eee6;
+      overflow: hidden;
+    }
+    #hk-date { position: absolute; left: 160px; top: 250px; font-size: 46px; font-weight: 700; letter-spacing: 0.08em; }
+    .hk-time { position: absolute; left: 140px; top: 300px; font-family: "Oswald", sans-serif; font-size: 300px; font-weight: 700; line-height: 1; }
+    #hk-t2 { color: #d7263d; }
+    #hk-flash { position: absolute; inset: 0; background: #d7263d; }
+    #hk-photo { position: absolute; left: 1180px; top: 170px; width: 580px; }
+    #hk-photo img { display: block; width: 580px; height: 580px; object-fit: cover; border: 10px solid #f2eee6; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55); }
+    #hk-name { margin-top: 28px; font-size: 72px; font-weight: 900; letter-spacing: 0.1em; }
+  </style>
+  <div
+    id="root"
+    data-composition-id="hook"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[{"id": "hook_date", "type": "string", "label": "日付の行", "default": "8月11日 深夜"}, {"id": "time_before", "type": "string", "label": "直前の時刻", "default": "01:29"}, {"id": "time_after", "type": "string", "label": "事件の時刻", "default": "01:30"}, {"id": "victim_img", "type": "string", "label": "被害者の肖像", "default": "assets/img/hime.png"}, {"id": "victim_name", "type": "string", "label": "被害者の名前", "default": "ヒメ"}]'
+  >
+    <div id="hk-flash" class="clip" data-start="0" data-duration="4.603" data-layout-ignore></div>
+    <div id="hk-date" class="clip" data-start="0" data-duration="4.603" data-var-text="hook_date">8月11日 深夜</div>
+    <div id="hk-t1" class="hk-time clip" data-start="0" data-duration="4.603" data-var-text="time_before">01:29</div>
+    <div id="hk-t2" class="hk-time clip" data-start="0" data-duration="4.603" data-var-text="time_after">01:30</div>
+    <div id="hk-photo" class="clip" data-start="0" data-duration="4.603">
+      <div id="hk-photo-in">
+        <img id="hk-img" src="assets/img/hime.png" data-var-src="victim_img" alt="" />
+        <div id="hk-name" data-var-text="victim_name">ヒメ</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    gsap.set(["#hk-date", "#hk-t1"], { opacity: 0 });
+    gsap.set("#hk-flash", { opacity: 0 });
+    gsap.set("#hk-t2", { opacity: 0, y: 70 });
+    gsap.set("#hk-photo-in", { opacity: 0, y: 80, rotation: -3 });
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(["#hk-date", "#hk-t1"], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0);
+    // 3.003 s:「死」で時刻が変わり、赤く光る
+    tl.to("#hk-t1", { opacity: 0, y: -70, duration: 0.14, ease: "power2.in" }, 2.903);
+    tl.fromTo("#hk-t2", { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }, 3.003);
+    tl.fromTo("#hk-flash", { opacity: 0 }, { opacity: 0.32, duration: 0.06, ease: "none" }, 3.003);
+    tl.to("#hk-flash", { opacity: 0, duration: 0.45, ease: "power2.out" }, 3.063);
+    tl.fromTo("#hk-photo-in", { opacity: 0, y: 80, rotation: -3 }, { opacity: 1, y: 0, rotation: -3, duration: 0.45, ease: "power3.out" }, 3.203);
+    tl.to(["#hk-date", "#hk-t2", "#hk-photo-in"], { opacity: 0, duration: 0.25, ease: "power2.in" }, 4.353);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

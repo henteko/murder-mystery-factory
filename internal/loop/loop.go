@@ -18,6 +18,7 @@ import (
 	"github.com/henteko/murder-mystery-factory/internal/config"
 	"github.com/henteko/murder-mystery-factory/internal/gate"
 	"github.com/henteko/murder-mystery-factory/internal/hcx"
+	"github.com/henteko/murder-mystery-factory/internal/sfx"
 	"github.com/henteko/murder-mystery-factory/internal/state"
 	"github.com/henteko/murder-mystery-factory/prompts"
 )
@@ -195,7 +196,7 @@ exec "$2" -p --no-chrome --strict-mcp-config --model "$3" --permission-mode "$4"
 		Labels: map[string]string{"mmf": st.RunID, "role": "master"},
 	}, "/bin/sh", "-c", script, "mmf-master",
 		r.RunDir, r.Cfg.Claude, r.Cfg.MasterModel, r.Cfg.PermissionMode,
-		r.Cfg.MMFactory, filepath.Dir(filepath.Dir(r.Cfg.MMCheck)),
+		r.Cfg.Assets, filepath.Dir(filepath.Dir(r.Cfg.MMCheck)),
 		promptPath, iterDir, ms)
 	if err == nil && code != 0 {
 		err = fmt.Errorf("マスターの claude が終了コード %d で終わりました(%s/stderr.log)", code, iterDir)
@@ -284,9 +285,12 @@ func deliverables() string {
 func (r *Runner) preparePV() error {
 	dst := filepath.Join(r.RunDir, "pv")
 	if _, err := os.Stat(dst); err == nil {
+		if ms, _ := filepath.Glob(filepath.Join(dst, "assets", "sfx", "*.mp3")); len(ms) == 0 {
+			return sfx.CopyTo(r.Cfg.Assets, r.Cfg.HFVersion, r.Cfg.Npx, filepath.Join(dst, "assets", "sfx"))
+		}
 		return nil
 	}
-	src := filepath.Join(r.Cfg.MMFactory, "pv-template")
+	src := filepath.Join(r.Cfg.Assets, "pv-template")
 	if out, err := exec.Command("cp", "-R", src, dst).CombinedOutput(); err != nil {
 		return fmt.Errorf("PV の型をコピーできません: %v: %s", err, out)
 	}
@@ -297,9 +301,13 @@ func (r *Runner) preparePV() error {
 		_ = os.MkdirAll(filepath.Join(dst, d), 0o755)
 	}
 	// BGM は 6 曲すべてを候補として置く。
-	bgms, _ := filepath.Glob(filepath.Join(r.Cfg.MMFactory, "bgm", "*.mp3"))
+	bgms, _ := filepath.Glob(filepath.Join(r.Cfg.Assets, "bgm", "*.mp3"))
 	for _, b := range bgms {
 		_ = exec.Command("cp", b, filepath.Join(dst, "assets", "bgm")).Run()
+	}
+	// 効果音はリポジトリに入れていないので、HyperFrames のパッケージから取り出して置く。
+	if err := sfx.CopyTo(r.Cfg.Assets, r.Cfg.HFVersion, r.Cfg.Npx, filepath.Join(dst, "assets", "sfx")); err != nil {
+		return fmt.Errorf("PV の効果音を用意できません: %w", err)
 	}
 	return nil
 }

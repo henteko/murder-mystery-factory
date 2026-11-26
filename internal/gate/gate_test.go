@@ -13,12 +13,11 @@ func TestRequirements4pIsBase(t *testing.T) {
 	}
 }
 
-// ~/Desktop/mm-factory にある元の合格条件ファイルと一致していること(あれば)。
+// 同梱の合格条件ファイル(assets/requirements)と一致していること。
 func TestRequirementsMatchesFile(t *testing.T) {
-	home, _ := os.UserHomeDir()
-	reqs, err := LoadRequirements(filepath.Join(home, "Desktop/mm-factory/requirements/hexagon-level-4p.req"))
+	reqs, err := LoadRequirements(filepath.Join("..", "..", "assets", "requirements", "hexagon-level-4p.req"))
 	if err != nil {
-		t.Skip(err)
+		t.Fatal(err)
 	}
 	if !slices.Equal(reqs, base4p) {
 		t.Fatalf("元のファイルと違う:\n%v\n%v", reqs, base4p)

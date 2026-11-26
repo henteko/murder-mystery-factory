@@ -1,4 +1,4 @@
-PV の台本と画像の指示を書きます。PV の型は `{{.RunDir}}/pv/`(`{{.MMFactory}}/pv-template` のコピー)にあります。
+PV の台本と画像の指示を書きます。PV の型は `{{.RunDir}}/pv/`(`{{.Assets}}/pv-template` のコピー)にあります。
 
 1. {{if gt .PrevAttempt 0}}差し戻されています。最新の `{{.RunDir}}/feedback/pv.review-*-pv.json`・`-spoiler.json`・`pv.check-*.json` を読み、直すべき点をタスクに書く。{{else}}初回です。{{end}}
 2. `pv-director` を起動し(名前は `pv-plan{{.Attempt}}` など)、次を書かせる。

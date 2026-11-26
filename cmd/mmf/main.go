@@ -27,6 +27,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"slices"
@@ -39,6 +40,7 @@ import (
 	"github.com/henteko/murder-mystery-factory/internal/gate"
 	"github.com/henteko/murder-mystery-factory/internal/hcx"
 	"github.com/henteko/murder-mystery-factory/internal/loop"
+	"github.com/henteko/murder-mystery-factory/internal/sfx"
 	"github.com/henteko/murder-mystery-factory/internal/state"
 	"github.com/henteko/murder-mystery-factory/internal/web"
 )
@@ -51,7 +53,7 @@ func main() {
 	cmds := map[string]func([]string) error{
 		"run": cmdRun, "resume": cmdResume, "status": cmdStatus,
 		"agent": cmdAgent, "wait": cmdWait, "player": cmdPlayer, "ask": cmdAsk, "note": cmdNote,
-		"gate": cmdGate, "serve": cmdServe, "kill": cmdKill,
+		"gate": cmdGate, "serve": cmdServe, "kill": cmdKill, "doctor": cmdDoctor,
 	}
 	f, ok := cmds[os.Args[1]]
 	if !ok {
@@ -70,6 +72,7 @@ func usage() {
   mmf resume [--scenario-budget 30m] [--reset-budget] [--testplay-limit 25m] [--more-entries phase=n]... [--goto phase] <run>
   mmf status <run>
   mmf serve [--addr 127.0.0.1:8765]     ブラウザで進み具合を見て、生成を始める
+  mmf doctor                            動かすのに必要なものがそろっているか確かめる
 補助(マスターとエージェント用): agent, wait, kill, player, ask, note, gate
 `)
 }
@@ -120,6 +123,9 @@ func cmdRun(args []string) error {
 		return err
 	}
 	if err := requireHC(); err != nil {
+		return err
+	}
+	if err := requireGeminiKey(*runsDir); err != nil {
 		return err
 	}
 
@@ -272,6 +278,64 @@ func cmdStatus(args []string) error {
 	for _, h := range st.History[max(0, n-8):] {
 		fmt.Printf("  %s #%d %s → %s [%s] %s\n", h.At.Format("15:04:05"), h.Iteration, h.From, h.To, h.By, short(h.Note))
 	}
+	return nil
+}
+
+// ---- doctor ----
+
+// cmdDoctor は、mmf を動かすのに必要なものがそろっているかを確かめる。
+func cmdDoctor(args []string) error {
+	fs := flag.NewFlagSet("doctor", flag.ExitOnError)
+	runsDir := fs.String("runs", "runs", "生成の置き場所(.env はここから上のフォルダで探す)")
+	_ = fs.Parse(args)
+	cfg := config.Default()
+	ok := true
+	line := func(good bool, name, val, fix string) {
+		mark := "OK "
+		if !good {
+			mark, ok = "NG ", false
+		}
+		fmt.Printf("%s %-12s %s\n", mark, name, val)
+		if !good && fix != "" {
+			fmt.Printf("    → %s\n", fix)
+		}
+	}
+	exists := func(p string) bool {
+		if p == "" {
+			return false
+		}
+		_, err := os.Stat(p)
+		return err == nil
+	}
+	line(exists(cfg.Claude), "claude", cfg.Claude, "Claude Code を入れて、claude でログインしてください: https://docs.claude.com/en/docs/claude-code")
+	line(exists(cfg.HC), "hc", cfg.HC, "herdr-core(hc)を入れてください")
+	line(exists(cfg.MMCheck), "mmcheck", cfg.MMCheck, "https://github.com/henteko/murder-mystery-checker を clone して make go し、bin/mmcheck を PATH に通すか MMF_MMCHECK で指定してください")
+	line(exists(cfg.Npx), "npx", cfg.Npx, "Node.js を入れてください(HyperFrames を npx で動かします)")
+	line(exists(cfg.FFprobe), "ffprobe", cfg.FFprobe, "ffmpeg を入れてください")
+	py, _ := exec.LookPath("python3")
+	line(py != "", "python3", py, "Python 3 を入れてください")
+	line(exists(filepath.Join(cfg.Assets, "pv-template")), "assets", cfg.Assets, "リポジトリのルートで実行するか、MMF_ASSETS で assets/ の場所を指定してください")
+	if dir, err := sfx.Ensure(cfg.Assets, cfg.HFVersion, cfg.Npx); err != nil {
+		line(false, "効果音", err.Error(), "ネットにつながる状態で mmf doctor をもう一度実行してください(npm で HyperFrames のパッケージを取得します)")
+	} else {
+		line(true, "効果音", dir+"(HyperFrames のパッケージから取り出したもの)", "")
+	}
+	keyErr := requireGeminiKey(*runsDir)
+	keyMsg := "見つかりました(値は表示しません)"
+	if keyErr != nil {
+		keyMsg = "見つかりません"
+	}
+	line(keyErr == nil, ".env", keyMsg, "cp .env.example .env して、GEMINI_API_KEY を書いてください")
+	inHC := os.Getenv("HC_TERMINAL_ID") != ""
+	hcMsg := "この端末は hc の中です"
+	if !inHC {
+		hcMsg = "この端末は hc の外です(mmf run は hc の端末の中で実行してください。mmf serve は外でも動きます)"
+	}
+	fmt.Printf("%s %-12s %s\n", map[bool]string{true: "OK ", false: "-- "}[inHC], "hc の中", hcMsg)
+	if !ok {
+		return errors.New("足りないものがあります")
+	}
+	fmt.Println("mmf を動かす準備ができています")
 	return nil
 }
 
@@ -564,6 +628,29 @@ func resolveRun(run string) (string, error) {
 		}
 		dir = parent
 	}
+}
+
+// requireGeminiKey は、PV の画像と声に使う GEMINI_API_KEY が、生成の置き場所から上のフォルダの .env にあるかを確かめる。
+// エージェントは hc の端末で動き、mmf の環境変数は届かないため、.env に書いてもらう。
+func requireGeminiKey(runsDir string) error {
+	abs, err := filepath.Abs(runsDir)
+	if err != nil {
+		return err
+	}
+	for d := abs; ; d = filepath.Dir(d) {
+		if b, err := os.ReadFile(filepath.Join(d, ".env")); err == nil {
+			for _, l := range strings.Split(string(b), "\n") {
+				l = strings.TrimPrefix(strings.TrimSpace(l), "export ")
+				if v, ok := strings.CutPrefix(strings.TrimSpace(l), "GEMINI_API_KEY="); ok && strings.Trim(strings.TrimSpace(v), `"'`) != "" {
+					return nil
+				}
+			}
+		}
+		if filepath.Dir(d) == d {
+			break
+		}
+	}
+	return errors.New("GEMINI_API_KEY が見つかりません。プロジェクトのルートに .env を作り、GEMINI_API_KEY=... を書いてください(.env.example を参照)。PV の画像と声を作るのに使います")
 }
 
 func requireHC() error {

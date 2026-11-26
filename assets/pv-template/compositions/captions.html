@@ -1,0 +1,46 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Noto Sans JP", sans-serif;
+      color: #f2eee6;
+      overflow: hidden;
+    }
+    .cap {
+      position: absolute;
+      left: 160px;
+      bottom: 110px;
+      max-width: 1600px;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: 0.04em;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="captions"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[]'
+  >
+    <div id="cap-open1" class="cap clip" data-start="0.5" data-duration="2.266">とある大学の、オタクサークル。</div>
+    <div id="cap-open2" class="cap clip" data-start="2.566" data-duration="3.58">夏合宿の舞台は、孤島に建つ、六角形の館。</div>
+    <div id="cap-open3" class="cap clip" data-start="5.946" data-duration="2.994">島にいるのは、サークルの五人だけ。</div>
+    <div id="cap-hook" class="cap clip" data-start="8.94" data-duration="4.015">その夜……サークルの姫が、死んだ。</div>
+    <div id="cap-rewind" class="cap clip" data-start="13.543" data-duration="4.324">残された四人の証言から、あの夜を、巻き戻す。</div>
+    <div id="cap-payoff" class="cap clip" data-start="31.727" data-duration="3.183">四つの証言が、ひとつの時刻へ、集まっていく。</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#cap-open1", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 0.5);
+    tl.fromTo("#cap-open2", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 2.566);
+    tl.fromTo("#cap-open3", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 5.946);
+    tl.fromTo("#cap-hook", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 8.94);
+    tl.fromTo("#cap-rewind", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 13.543);
+    tl.fromTo("#cap-payoff", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 31.727);
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

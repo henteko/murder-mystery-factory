@@ -1,0 +1,161 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Noto Sans JP", sans-serif;
+      color: #f2eee6;
+      overflow: hidden;
+    }
+    #ax-clock { position: absolute; left: 140px; top: 300px; font-family: "Oswald", sans-serif; font-size: 300px; font-weight: 700; line-height: 1; color: #f2eee6; }
+    #ax-track { position: absolute; left: 0; top: 0; width: 9000px; height: 1080px; }
+    #ax-thread { position: absolute; left: 0; top: 817px; width: 8400px; height: 6px; background: #d7263d; }
+    .ax-card { position: absolute; inset: 0; }
+    .ax-string { position: absolute; top: 740px; width: 4px; height: 80px; background: #f2eee6; }
+    .ax-pin { position: absolute; top: 806px; width: 28px; height: 28px; border-radius: 50%; background: #f2eee6; border: 6px solid #d7263d; }
+    .ax-photo { position: absolute; top: 200px; width: 520px; height: 520px; }
+    .ax-photo img { display: block; width: 520px; height: 520px; object-fit: cover; border: 10px solid #f2eee6; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55); }
+    .ax-text { position: absolute; top: 190px; width: 960px; }
+    .ax-time { font-family: "Oswald", sans-serif; font-size: 150px; font-weight: 700; line-height: 1; }
+    .ax-name { margin-top: 18px; font-size: 72px; font-weight: 900; letter-spacing: 0.06em; }
+    .ax-quote { margin-top: 22px; font-size: 50px; font-weight: 700; line-height: 1.5; text-wrap: balance; }
+    .ax-quote .q { color: #d7263d; }
+    .ax-secret { margin-top: 26px; display: flex; align-items: center; gap: 18px; }
+    .ax-secret .lbl { font-size: 40px; font-weight: 900; color: #d7263d; border: 4px solid #d7263d; padding: 2px 14px; }
+    .ax-secret .bar { display: block; width: 440px; height: 58px; background: #0b0b0f; box-shadow: 0 0 0 3px rgba(242, 238, 230, 0.15); }
+    #ax-mark { position: absolute; left: 8360px; top: 780px; width: 80px; height: 80px; border-radius: 50%; background: #d7263d; }
+    #ax-arcs { position: absolute; inset: 0; }
+    .ax-arc { fill: none; stroke: #d7263d; stroke-width: 6; stroke-linecap: round; }
+    #ax-big { position: absolute; right: 282px; top: 110px; text-align: right; color: #d7263d; }
+    #ax-big-time { font-family: "Oswald", sans-serif; font-size: 200px; font-weight: 700; line-height: 1; text-shadow: 0 0 30px rgba(6, 8, 14, 0.95), 0 0 10px rgba(6, 8, 14, 0.95); }
+    #ax-big-label { font-size: 56px; font-weight: 900; color: #f2eee6; text-shadow: 0 0 18px rgba(6, 8, 14, 0.95); }
+  </style>
+  <div
+    id="root"
+    data-composition-id="axis"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[{"id": "mark_time", "type": "string", "label": "終点の時刻", "default": "01:30"}, {"id": "mark_label", "type": "string", "label": "終点の説明", "default": "遺体発見"}, {"id": "secret_label", "type": "string", "label": "秘密の札", "default": "秘密"}, {"id": "t1_time", "type": "string", "label": "証言1 時刻", "default": "21:00"}, {"id": "t1_name", "type": "string", "label": "証言1 名前", "default": "カイチョウ"}, {"id": "t1_quote", "type": "string", "label": "証言1 証言", "default": "ヒメは気分が悪いと言って、部屋に戻った"}, {"id": "t1_img", "type": "string", "label": "証言1 肖像", "default": "assets/img/kaichou.png"}, {"id": "t2_time", "type": "string", "label": "証言2 時刻", "default": "00:50"}, {"id": "t2_name", "type": "string", "label": "証言2 名前", "default": "シメジ"}, {"id": "t2_quote", "type": "string", "label": "証言2 証言", "default": "喫煙所には、ウシロカワダが先にいた"}, {"id": "t2_img", "type": "string", "label": "証言2 肖像", "default": "assets/img/shimeji.png"}, {"id": "t3_time", "type": "string", "label": "証言3 時刻", "default": "01:10"}, {"id": "t3_name", "type": "string", "label": "証言3 名前", "default": "クロセ"}, {"id": "t3_quote", "type": "string", "label": "証言3 証言", "default": "廊下で、ウシロカワダと会った"}, {"id": "t3_img", "type": "string", "label": "証言3 肖像", "default": "assets/img/kurose.png"}, {"id": "t4_time", "type": "string", "label": "証言4 時刻", "default": "01:10"}, {"id": "t4_name", "type": "string", "label": "証言4 名前", "default": "ウシロカワダ"}, {"id": "t4_quote", "type": "string", "label": "証言4 証言", "default": "廊下で、クロセと会った"}, {"id": "t4_img", "type": "string", "label": "証言4 肖像", "default": "assets/img/ushirokawada.png"}]'
+  >
+    <div id="ax-track" class="clip" data-start="0" data-duration="21.617" data-layout-allow-overflow data-layout-allow-overlap>
+      <div id="ax-thread"></div>
+      <div id="ax-c1" class="ax-card">
+        <div id="ax-c1-string" class="ax-string" style="left: 458px"></div>
+        <div id="ax-c1-pin" class="ax-pin" style="left: 446px"></div>
+        <div id="ax-c1-photo" class="ax-photo" style="left: 200px"><img src="assets/img/kaichou.png" data-var-src="t1_img" alt="" /></div>
+        <div id="ax-c1-text" class="ax-text" style="left: 800px">
+          <div id="ax-c1-time" class="ax-time" data-var-text="t1_time">21:00</div>
+          <div id="ax-c1-name" class="ax-name" data-var-text="t1_name">カイチョウ</div>
+          <div id="ax-c1-quote" class="ax-quote"><span class="q">「</span><span data-var-text="t1_quote">ヒメは気分が悪いと言って、部屋に戻った</span><span class="q">」</span></div>
+          <div id="ax-c1-secret" class="ax-secret"><span class="lbl" data-var-text="secret_label">秘密</span><span class="bar"></span></div>
+        </div>
+      </div>
+      <div id="ax-c2" class="ax-card">
+        <div id="ax-c2-string" class="ax-string" style="left: 3378px"></div>
+        <div id="ax-c2-pin" class="ax-pin" style="left: 3366px"></div>
+        <div id="ax-c2-photo" class="ax-photo" style="left: 3120px"><img src="assets/img/shimeji.png" data-var-src="t2_img" alt="" /></div>
+        <div id="ax-c2-text" class="ax-text" style="left: 2080px">
+          <div id="ax-c2-time" class="ax-time" data-var-text="t2_time">00:50</div>
+          <div id="ax-c2-name" class="ax-name" data-var-text="t2_name">シメジ</div>
+          <div id="ax-c2-quote" class="ax-quote"><span class="q">「</span><span data-var-text="t2_quote">喫煙所には、ウシロカワダが先にいた</span><span class="q">」</span></div>
+          <div id="ax-c2-secret" class="ax-secret"><span class="lbl" data-var-text="secret_label">秘密</span><span class="bar"></span></div>
+        </div>
+      </div>
+      <div id="ax-c3" class="ax-card">
+        <div id="ax-c3-string" class="ax-string" style="left: 4298px"></div>
+        <div id="ax-c3-pin" class="ax-pin" style="left: 4286px"></div>
+        <div id="ax-c3-photo" class="ax-photo" style="left: 4040px"><img src="assets/img/kurose.png" data-var-src="t3_img" alt="" /></div>
+        <div id="ax-c3-text" class="ax-text" style="left: 4640px">
+          <div id="ax-c3-time" class="ax-time" data-var-text="t3_time">01:10</div>
+          <div id="ax-c3-name" class="ax-name" data-var-text="t3_name">クロセ</div>
+          <div id="ax-c3-quote" class="ax-quote"><span class="q">「</span><span data-var-text="t3_quote">廊下で、ウシロカワダと会った</span><span class="q">」</span></div>
+          <div id="ax-c3-secret" class="ax-secret"><span class="lbl" data-var-text="secret_label">秘密</span><span class="bar"></span></div>
+        </div>
+      </div>
+      <div id="ax-c4" class="ax-card">
+        <div id="ax-c4-string" class="ax-string" style="left: 7218px"></div>
+        <div id="ax-c4-pin" class="ax-pin" style="left: 7206px"></div>
+        <div id="ax-c4-photo" class="ax-photo" style="left: 6960px"><img src="assets/img/ushirokawada.png" data-var-src="t4_img" alt="" /></div>
+        <div id="ax-c4-text" class="ax-text" style="left: 5920px">
+          <div id="ax-c4-time" class="ax-time" data-var-text="t4_time">01:10</div>
+          <div id="ax-c4-name" class="ax-name" data-var-text="t4_name">ウシロカワダ</div>
+          <div id="ax-c4-quote" class="ax-quote"><span class="q">「</span><span data-var-text="t4_quote">廊下で、クロセと会った</span><span class="q">」</span></div>
+          <div id="ax-c4-secret" class="ax-secret"><span class="lbl" data-var-text="secret_label">秘密</span><span class="bar"></span></div>
+        </div>
+      </div>
+      <div id="ax-mark"></div>
+    </div>
+    <svg id="ax-arcs" class="clip" data-start="0" data-duration="21.617" width="1920" height="1080" viewBox="0 0 1920 1080" data-layout-ignore>
+      <path id="ax-arc1" class="ax-arc" d="M 178.8 540 Q 893.4 255.0 1608 540" />
+      <path id="ax-arc2" class="ax-arc" d="M 704.4 540 Q 1156.2 300.0 1608 540" />
+      <path id="ax-arc3" class="ax-arc" d="M 870.0 540 Q 1239.0 345.0 1608 540" />
+      <path id="ax-arc4" class="ax-arc" d="M 1395.6 540 Q 1501.8 390.0 1608 540" />
+    </svg>
+    <div id="ax-big" class="clip" data-start="0" data-duration="21.617">
+      <div id="ax-big-time" data-var-text="mark_time">01:30</div>
+      <div id="ax-big-label" data-var-text="mark_label">遺体発見</div>
+    </div>
+    <div id="ax-clock" class="clip" data-start="0" data-duration="21.617" data-layout-allow-overlap>01:30</div>
+  </div>
+  <script>
+    const N = 4;
+    const CARDS = [
+      {"T": 4.324, "vo": 4.774, "vo_end": 7.509, "stamp": 7.659, "end": 8.559},
+      {"T": 8.559, "vo": 9.009, "vo_end": 11.153, "stamp": 11.303, "end": 12.203},
+      {"T": 12.203, "vo": 12.653, "vo_end": 14.589, "stamp": 14.739, "end": 15.639},
+      {"T": 15.639, "vo": 16.089, "vo_end": 17.234, "stamp": 17.384, "end": 18.284}
+    ];
+    gsap.set("#ax-track", { x: 0, y: 0, scale: 1, transformOrigin: "0 0" });
+    gsap.set("#ax-thread", { scaleX: 0, transformOrigin: "0 50%" });
+    gsap.set(["#ax-mark", "#ax-big", "#ax-arcs", "#ax-clock"], { opacity: 0 });
+    document.querySelectorAll(".ax-arc").forEach((p) => {
+      const len = p.getTotalLength();
+      gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+    });
+    for (let k = 1; k <= N; k++) {
+      gsap.set(`#ax-c${k}-pin`, { opacity: 0, y: -70 });
+      gsap.set(`#ax-c${k}-string`, { scaleY: 0, transformOrigin: "50% 100%" });
+      gsap.set(`#ax-c${k}-photo`, { clipPath: "inset(0 100% 0 0)" });
+      gsap.set(`#ax-c${k}-time`, { opacity: 0, y: 40 });
+      gsap.set(`#ax-c${k}-name`, { opacity: 0, x: 40 });
+      gsap.set(`#ax-c${k}-quote`, { clipPath: "inset(0 100% 0 0)" });
+      gsap.set(`#ax-c${k}-secret`, { opacity: 0, scale: 1.5, rotation: -8, transformOrigin: "20% 50%" });
+    }
+    const tl = gsap.timeline({ paused: true });
+    // 0-4.3 s 巻き戻し: 時計が 01:30 から 21:00 まで逆回転し、1枚目の時刻の位置へ縮む
+    const clock = document.getElementById("ax-clock");
+    const fmt = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+    const spin = { m: 1530 };
+    tl.fromTo("#ax-clock", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0.05);
+    tl.fromTo(spin, { m: 1530 }, { m: 1260, duration: 2.0, ease: "power2.inOut", onUpdate: () => (clock.textContent = fmt(spin.m)) }, 0.6);
+    tl.fromTo("#ax-clock", { x: 0 }, { x: -14, duration: 0.05, ease: "steps(1)", yoyo: true, repeat: 15 }, 0.6);
+    tl.fromTo("#ax-thread", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "power2.inOut" }, 1.6);
+    // 時計が1枚目の時刻(左 800 px、上 190 px、150 px)へ縮んで入れ替わる
+    tl.to("#ax-clock", { x: 660, y: -110, scale: 0.5, transformOrigin: "0 0", duration: 0.6, ease: "power3.inOut" }, 3.724);
+    tl.to("#ax-clock", { opacity: 0, duration: 0.01 }, 4.324);
+    tl.fromTo("#ax-c1-time", { opacity: 0, y: 0 }, { opacity: 1, y: 0, duration: 0.01 }, 4.324);
+    // 証言: ピン → 肖像 → 名前 → 本人の声に合わせて証言 → 黒塗りの秘密
+    CARDS.forEach((c, i) => {
+      const k = i + 1;
+      if (i > 0) tl.fromTo("#ax-track", { x: -1920 * (i - 1) }, { x: -1920 * i, duration: 0.6, ease: "power3.inOut", immediateRender: false }, c.T - 0.3);
+      tl.fromTo(`#ax-c${k}-pin`, { opacity: 0, y: -70 }, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }, c.T + 0.05);
+      tl.fromTo(`#ax-c${k}-string`, { scaleY: 0 }, { scaleY: 1, duration: 0.2, ease: "power2.out" }, c.T + 0.2);
+      tl.fromTo(`#ax-c${k}-photo`, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out" }, c.T + 0.2);
+      if (i > 0) tl.fromTo(`#ax-c${k}-time`, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, c.T + 0.3);
+      tl.fromTo(`#ax-c${k}-name`, { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out" }, c.T + 0.4);
+      tl.fromTo(`#ax-c${k}-quote`, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: Math.max(0.5, (c.vo_end - c.vo) * 0.85), ease: "none" }, c.vo - 0.05);
+      tl.fromTo(`#ax-c${k}-secret`, { opacity: 0, scale: 1.5, rotation: -8 }, { opacity: 1, scale: 1, rotation: -3, duration: 0.22, ease: "back.out(2)" }, c.stamp);
+    });
+    // 18.284 s 集束: 文字を消して引き、糸の全体。弧が事件の時刻に集まる
+    tl.to(".ax-text", { opacity: 0, duration: 0.25, ease: "power2.in" }, 18.034);
+    tl.fromTo("#ax-track", { x: -1920 * (N - 1), y: 0, scale: 1 }, { x: 96, y: 392.4, scale: 0.1800, duration: 0.9, ease: "power3.inOut", immediateRender: false }, 18.284);
+    tl.to("#ax-mark", { opacity: 1, duration: 0.2 }, 18.984);
+    tl.fromTo("#ax-arcs", { opacity: 0 }, { opacity: 1, duration: 0.05 }, 19.134);
+    document.querySelectorAll(".ax-arc").forEach((p, j) => {
+      tl.to(p, { strokeDashoffset: 0, duration: 0.5, ease: "power2.in" }, 19.184 + 0.06 * j);
+    });
+    tl.fromTo("#ax-big", { opacity: 0, scale: 1.15, transformOrigin: "100% 50%" }, { opacity: 1, scale: 1, duration: 0.3, ease: "power4.out" }, 19.684);
+    tl.to(["#ax-track", "#ax-arcs", "#ax-big"], { opacity: 0, duration: 0.25, ease: "power2.in" }, 21.317);
+    window.__timelines["axis"] = tl;
+  </script>
+</template>

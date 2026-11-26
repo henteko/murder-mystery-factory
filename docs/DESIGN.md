@@ -131,7 +131,7 @@ final:    [Go: 全成果物を再検査] ─✗→ 該当フェーズへ戻す /
 | `scenario.testplay` の後(`scenario.testplay_check`) | 判定の結果ファイルが 2 つあり、どちらも合格か |
 | `final` | 上の検査をすべてやり直し、成果物(§2)がそろっているか確認する |
 
-- 合格条件は `~/Desktop/mm-factory/requirements/hexagon-level-4p.req` を元にする。`size.players` は入力の人数に置き換え、規模の条件は人数に比例させる(`requirements/README.md` の目安)。
+- 合格条件は `assets/requirements/hexagon-level-4p.req` を元にする。`size.players` は入力の人数に置き換え、規模の条件は人数に比例させる(`requirements/README.md` の目安)。
 - 書式の誤り(mmcheck の終了コード 2)も不合格として `feedback/` に書く。
 
 ## 9. テストプレイ
@@ -183,14 +183,14 @@ murder-mystery-factory/
     ├── scenario/
     ├── testplay/<n>/
     ├── synopsis.md
-    ├── pv/                 # ~/Desktop/mm-factory/pv-template をコピーして作る
+    ├── pv/                 # assets/pv-template をコピーして作る
     ├── logs/<iter>/        # claude -p の stream-json、子の画面ログ
     └── DONE
 ```
 
 ## 11. 外部の依存
 
-- mmcheck: `~/dev/murder-mystery-checker/bin/mmcheck`
-- PV の型・BGM・合格条件: `~/Desktop/mm-factory/`(`pv-template/`、`bgm/`、`requirements/`)
-- HyperFrames(`npx hyperframes`)、Python 3、Gemini(`~/.gemini.env` の `GEMINI_API_KEY`)
+- mmcheck: PATH、`MMF_MMCHECK`、またはこのリポジトリと並べて clone した `murder-mystery-checker/bin/mmcheck`
+- PV の型・BGM・合格条件: リポジトリの `assets/`(`pv-template/`、`bgm/`、`requirements/`)
+- HyperFrames(`npx hyperframes`)、Python 3、Gemini(リポジトリのルートの `.env` の `GEMINI_API_KEY`。エージェントは hc の端末で動き、起動した側の環境変数が届かないため、ファイルで渡す)
 - hc(herdr-core)。`mmf` 自身も hc のターミナルの中で動かす

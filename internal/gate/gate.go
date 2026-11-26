@@ -40,7 +40,7 @@ func (r Result) Write(runDir, name string) (string, error) {
 
 // ---- mmcheck ----
 
-// base4p は ~/Desktop/mm-factory/requirements/hexagon-level-4p.req(オタサーの姫レベル、4 人用)と同じ条件。
+// base4p は assets/requirements/hexagon-level-4p.req(オタサーの姫レベル、4 人用)と同じ条件。
 // 人数に比例させる条件は scaled で人数に合わせる(requirements/README.md の目安)。
 var base4p = []string{
 	"check.errors==0",

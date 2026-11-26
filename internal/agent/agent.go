@@ -63,7 +63,7 @@ func (e Env) Vars(extra map[string]any) map[string]any {
 		"Setting":         e.State.Input.Setting,
 		"MMF":             e.Cfg.MMF,
 		"MMCheck":         e.Cfg.MMCheck,
-		"MMFactory":       e.Cfg.MMFactory,
+		"Assets":          e.Cfg.Assets,
 		"Checker":         filepath.Dir(filepath.Dir(e.Cfg.MMCheck)),
 		"HF":              "npx --yes hyperframes@" + e.Cfg.HFVersion,
 		"TestplayMinutes": int(e.Cfg.TestplayLimit.Minutes()),
@@ -120,7 +120,7 @@ func (e Env) Spawn(o SpawnOpts) (*hcx.Launch, error) {
 
 func (e Env) addDirs() []string {
 	var a []string
-	for _, d := range []string{e.Cfg.MMFactory, filepath.Dir(filepath.Dir(e.Cfg.MMCheck))} {
+	for _, d := range []string{e.Cfg.Assets, filepath.Dir(filepath.Dir(e.Cfg.MMCheck))} {
 		if d != "" && d != "." {
 			a = append(a, "--add-dir", d)
 		}

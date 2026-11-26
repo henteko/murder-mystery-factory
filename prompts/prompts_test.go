@@ -10,7 +10,7 @@ func vars() map[string]any {
 	return map[string]any{
 		"RunDir": "/r", "RunID": "id", "Phase": "scenario.yaml", "Attempt": 2, "Iteration": 3,
 		"Players": 4, "Duration": 180, "Setting": "学校", "MMF": "/bin/mmf", "MMCheck": "/c/bin/mmcheck",
-		"MMFactory": "/f", "Checker": "/c", "HF": "npx hyperframes", "TestplayMinutes": 10,
+		"Assets": "/f", "Checker": "/c", "HF": "npx hyperframes", "TestplayMinutes": 10,
 		"ReportPath": "/r/logs/003/report.json", "NextPhases": []string{"a", "b"}, "Round": 1, "Plays": 2,
 		"PrevAttempt": 1, "ScenarioPassed": false, "Playbook": "PB", "Role": "x", "Name": "n",
 		"Char": "alice", "Handout": "資料",

@@ -1,0 +1,79 @@
+{
+  "key_visual": "assets/img/key_visual.png",
+  "voices": {
+    "narrator": "Charon",
+    "speed": 1.15
+  },
+  "narration": {
+    "opening": [
+      "とある大学の、オタクサークル。",
+      "夏合宿の舞台は、孤島に建つ、六角形の館。",
+      "島にいるのは、サークルの五人だけ。"
+    ],
+    "hook": "その夜……サークルの姫が、死んだ。",
+    "rewind": "残された四人の証言から、あの夜を、巻き戻す。",
+    "payoff": "四つの証言が、ひとつの時刻へ、集まっていく。",
+    "lie": "この中の誰かが……嘘をついている。",
+    "title": "オタサーの姫殺人事件。六角館の殺人編。",
+    "end": "犯人は、この中にいる。"
+  },
+  "hook": {
+    "date": "8月11日 深夜",
+    "time_before": "01:29",
+    "time_after": "01:30",
+    "victim_img": "assets/img/hime.png",
+    "victim_name": "ヒメ",
+    "victim_line": "サークルの姫が、遺体で見つかった",
+    "flip_word": "死"
+  },
+  "testimonies": [
+    {
+      "time": "21:00",
+      "name": "カイチョウ",
+      "quote": "ヒメは気分が悪いと言って、部屋に戻った",
+      "img": "assets/img/kaichou.png",
+      "voice": "Orus"
+    },
+    {
+      "time": "00:50",
+      "name": "シメジ",
+      "quote": "喫煙所には、ウシロカワダが先にいた",
+      "img": "assets/img/shimeji.png",
+      "voice": "Puck"
+    },
+    {
+      "time": "01:10",
+      "name": "クロセ",
+      "quote": "廊下で、ウシロカワダと会った",
+      "img": "assets/img/kurose.png",
+      "voice": "Enceladus"
+    },
+    {
+      "time": "01:10",
+      "name": "ウシロカワダ",
+      "quote": "廊下で、クロセと会った",
+      "img": "assets/img/ushirokawada.png",
+      "voice": "Fenrir"
+    }
+  ],
+  "mark_time": "01:30",
+  "mark_label": "遺体発見",
+  "secret_label": "秘密",
+  "lie": {
+    "before": "この中の誰かが、",
+    "word": "嘘",
+    "after": "をついている"
+  },
+  "title": "オタサーの姫殺人事件",
+  "subtitle": "〜六角館の殺人編〜",
+  "tagline": "犯人は、この中にいる。",
+  "players": "4人用",
+  "playtime": "約3時間",
+  "setting": "孤島の六角館",
+  "bgm": {
+    "src": "assets/bgm/bgm-01.mp3",
+    "offset": 0.075,
+    "rate": 1,
+    "volume": 0.4
+  }
+}

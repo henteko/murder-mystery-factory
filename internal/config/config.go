@@ -13,11 +13,11 @@ import (
 // Config は 1 回の生成で使う設定。runs/<id>/config.json に保存され、再開時にも同じ値を使う。
 type Config struct {
 	// 外部ツール
-	MMCheck   string `json:"mmcheck"`    // mmcheck のバイナリ
-	MMFactory string `json:"mm_factory"` // PV の型・BGM・合格条件がある ~/Desktop/mm-factory
-	Claude    string `json:"claude"`     // claude のバイナリ
-	HC        string `json:"hc"`         // hc のバイナリ
-	MMF       string `json:"mmf"`        // mmf 自身(エージェントが呼ぶ)
+	MMCheck   string `json:"mmcheck"` // mmcheck のバイナリ
+	Assets    string `json:"assets"`  // PV の型・BGM・合格条件(リポジトリの assets/)
+	Claude    string `json:"claude"`  // claude のバイナリ
+	HC        string `json:"hc"`      // hc のバイナリ
+	MMF       string `json:"mmf"`     // mmf 自身(エージェントが呼ぶ)
 	Npx       string `json:"npx"`
 	FFprobe   string `json:"ffprobe"`
 	HFVersion string `json:"hyperframes_version"` // npx hyperframes@<version>
@@ -60,11 +60,10 @@ func (d *Duration) UnmarshalJSON(b []byte) error {
 
 // Default は既定の設定を返す。外部ツールは PATH と既定の場所から探す。
 func Default() Config {
-	home, _ := os.UserHomeDir()
 	self, _ := os.Executable()
 	return Config{
-		MMCheck:        firstExisting(filepath.Join(home, "dev/murder-mystery-checker/bin/mmcheck"), lookPath("mmcheck")),
-		MMFactory:      filepath.Join(home, "Desktop/mm-factory"),
+		MMCheck:        firstExisting(os.Getenv("MMF_MMCHECK"), lookPath("mmcheck"), siblingMMCheck(self)),
+		Assets:         findAssets(self),
 		Claude:         lookPath("claude"),
 		HC:             lookPath("hc"),
 		MMF:            self,
@@ -116,8 +115,8 @@ func (c Config) Validate() error {
 			return fmt.Errorf("%s が見つかりません: %s", name, p)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(c.MMFactory, "pv-template")); err != nil {
-		return fmt.Errorf("PV の型が見つかりません: %s/pv-template", c.MMFactory)
+	if _, err := os.Stat(filepath.Join(c.Assets, "pv-template")); err != nil {
+		return fmt.Errorf("PV の型が見つかりません: %s/pv-template(リポジトリのルートで実行するか、MMF_ASSETS で assets/ の場所を指定してください)", c.Assets)
 	}
 	return nil
 }
@@ -142,6 +141,39 @@ func (c Config) Save(path string) error {
 		return err
 	}
 	return os.WriteFile(path, append(b, '\n'), 0o644)
+}
+
+// findAssets は、リポジトリの assets/ を探す。MMF_ASSETS、今いる場所の assets/、mmf のバイナリの 1 つ上の assets/ の順。
+func findAssets(self string) string {
+	cands := []string{os.Getenv("MMF_ASSETS")}
+	if wd, err := os.Getwd(); err == nil {
+		cands = append(cands, filepath.Join(wd, "assets"))
+	}
+	if self != "" {
+		cands = append(cands, filepath.Join(filepath.Dir(filepath.Dir(self)), "assets"))
+	}
+	for _, c := range cands {
+		if c == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(c, "pv-template")); err == nil {
+			abs, _ := filepath.Abs(c)
+			return abs
+		}
+	}
+	if len(cands) > 1 {
+		return cands[1]
+	}
+	return "assets"
+}
+
+// siblingMMCheck は、このリポジトリと並べて murder-mystery-checker を clone した場合の mmcheck。
+func siblingMMCheck(self string) string {
+	if self == "" {
+		return ""
+	}
+	repo := filepath.Dir(filepath.Dir(self))
+	return filepath.Join(filepath.Dir(repo), "murder-mystery-checker", "bin", "mmcheck")
 }
 
 func lookPath(name string) string {

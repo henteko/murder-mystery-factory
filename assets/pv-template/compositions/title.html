@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Noto Sans JP", sans-serif;
+      color: #f2eee6;
+      overflow: hidden;
+    }
+    #ti-title { position: absolute; left: 160px; top: 120px; font-size: 124px; font-weight: 900; letter-spacing: 0.02em; white-space: nowrap; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+    #ti-sub { position: absolute; left: 168px; top: 290px; font-size: 64px; font-weight: 700; letter-spacing: 0.08em; text-shadow: 0 4px 18px rgba(0, 0, 0, 0.6); }
+  </style>
+  <div
+    id="root"
+    data-composition-id="title"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[{"id": "title", "type": "string", "label": "タイトル", "default": "オタサーの姫殺人事件"}, {"id": "subtitle", "type": "string", "label": "副題", "default": "〜六角館の殺人編〜"}]'
+  >
+    <div id="ti-title" class="clip" data-start="0" data-duration="4.68" data-var-text="title">オタサーの姫殺人事件</div>
+    <div id="ti-sub" class="clip" data-start="0" data-duration="4.68" data-var-text="subtitle">〜六角館の殺人編〜</div>
+  </div>
+  <script>
+    gsap.set("#ti-title", { opacity: 0, scale: 1.14, transformOrigin: "0% 50%" });
+    gsap.set("#ti-sub", { opacity: 0, clipPath: "inset(0 100% 0 0)" });
+    const tl = gsap.timeline({ paused: true });
+    // 0.3 s: 稲光と同時にタイトルが判のように落ちる(低音の一打)
+    tl.fromTo("#ti-title", { opacity: 0, scale: 1.14 }, { opacity: 1, scale: 1, duration: 0.22, ease: "power4.out" }, 0.3);
+    // 2.552 s: ナレーションが副題を読むところで副題
+    tl.fromTo("#ti-sub", { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power2.out" }, 2.552);
+    tl.to(["#ti-title", "#ti-sub"], { opacity: 0, duration: 0.2, ease: "power2.in" }, 4.46);
+    window.__timelines["title"] = tl;
+  </script>
+</template>

@@ -1,0 +1,42 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Noto Sans JP", sans-serif;
+      color: #f2eee6;
+      overflow: hidden;
+    }
+    #en-tag { position: absolute; left: 160px; top: 170px; font-size: 112px; font-weight: 900; white-space: nowrap; }
+    #en-info { position: absolute; left: 164px; top: 340px; font-size: 52px; font-weight: 700; letter-spacing: 0.04em; }
+    #en-info .sep { color: #d7263d; margin: 0 0.5em; }
+    #en-cast { position: absolute; left: 160px; top: 520px; display: flex; gap: 40px; }
+    #en-cast img { display: block; width: 300px; height: 300px; object-fit: cover; border: 8px solid #f2eee6; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55); }
+  </style>
+  <div
+    id="root"
+    data-composition-id="endcard"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[{"id": "tagline", "type": "string", "label": "決め台詞", "default": "犯人は、この中にいる。"}, {"id": "players", "type": "string", "label": "人数", "default": "4人用"}, {"id": "playtime", "type": "string", "label": "プレイ時間", "default": "約3時間"}, {"id": "setting", "type": "string", "label": "舞台", "default": "孤島の六角館"}, {"id": "cast1", "type": "string", "label": "容疑者1", "default": "assets/img/kaichou.png"}, {"id": "cast2", "type": "string", "label": "容疑者2", "default": "assets/img/shimeji.png"}, {"id": "cast3", "type": "string", "label": "容疑者3", "default": "assets/img/kurose.png"}, {"id": "cast4", "type": "string", "label": "容疑者4", "default": "assets/img/ushirokawada.png"}]'
+  >
+    <div id="en-tag" class="clip" data-start="0" data-duration="3.959" data-var-text="tagline">犯人は、この中にいる。</div>
+    <div id="en-info" class="clip" data-start="0" data-duration="3.959"><span data-var-text="players">4人用</span><span class="sep">／</span><span data-var-text="playtime">約3時間</span><span class="sep">／</span><span data-var-text="setting">孤島の六角館</span></div>
+    <div id="en-cast" class="clip" data-start="0" data-duration="3.959">
+      <img id="en-c1" src="assets/img/kaichou.png" data-var-src="cast1" alt="" />
+      <img id="en-c2" src="assets/img/shimeji.png" data-var-src="cast2" alt="" />
+      <img id="en-c3" src="assets/img/kurose.png" data-var-src="cast3" alt="" />
+      <img id="en-c4" src="assets/img/ushirokawada.png" data-var-src="cast4" alt="" />
+    </div>
+  </div>
+  <script>
+    gsap.set("#en-tag", { opacity: 0, clipPath: "inset(0 100% 0 0)" });
+    gsap.set("#en-info", { opacity: 0 });
+    gsap.set("#en-cast img", { opacity: 0, clipPath: "inset(100% 0 0 0)" });
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#en-tag", { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power2.out" }, 0.25);
+    tl.fromTo("#en-cast img", { opacity: 0, clipPath: "inset(100% 0 0 0)" }, { opacity: 1, clipPath: "inset(0% 0 0 0)", duration: 0.4, ease: "power3.out", stagger: 0.1 }, 1.0);
+    tl.fromTo("#en-info", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 1.4);
+    window.__timelines["endcard"] = tl;
+  </script>
+</template>

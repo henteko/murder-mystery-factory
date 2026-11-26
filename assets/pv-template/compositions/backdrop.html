@@ -1,0 +1,55 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Noto Sans JP", sans-serif;
+      color: #f2eee6;
+      overflow: hidden;
+    }
+    #bd-img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+    #bd-veil { position: absolute; inset: 0; background: #06080e; }
+    #bd-flash { position: absolute; inset: 0; background: #dfe8ff; }
+  </style>
+  <div
+    id="root"
+    data-composition-id="backdrop"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[{"id": "key_visual", "type": "string", "label": "キービジュアル", "default": "assets/img/key_visual.png"}]'
+  >
+    <img id="bd-img" class="clip" data-start="0" data-duration="46.661" src="assets/img/key_visual.png" data-var-src="key_visual" alt="" data-layout-ignore />
+    <div id="bd-veil" class="clip" data-start="0" data-duration="46.661" data-layout-ignore></div>
+    <div id="bd-flash" class="clip" data-start="0" data-duration="46.661" data-layout-ignore></div>
+  </div>
+  <script>
+    gsap.set("#bd-veil", { opacity: 0.3 });
+    gsap.set("#bd-flash", { opacity: 0 });
+    const tl = gsap.timeline({ paused: true });
+    // 全体でゆっくり寄る。幕の濃さは場面で変える
+    tl.fromTo("#bd-img", { scale: 1.04, transformOrigin: "50% 45%" }, { scale: 1.2, duration: 46.661, ease: "none" }, 0);
+    tl.fromTo("#bd-veil", { opacity: 0.3 }, { opacity: 0.5, duration: 0.6, ease: "power2.inOut" }, 8.44);
+    tl.to("#bd-veil", { opacity: 0.74, duration: 0.6, ease: "power2.inOut" }, 13.643);
+    tl.to("#bd-veil", { opacity: 0.86, duration: 0.3, ease: "power2.inOut" }, 34.81);
+    tl.to("#bd-veil", { opacity: 0.25, duration: 0.4, ease: "power2.out" }, 38.222);
+    tl.to("#bd-veil", { opacity: 0.62, duration: 0.4, ease: "power2.inOut" }, 42.502);
+    // 稲光
+    tl.to("#bd-flash", { opacity: 0.75, duration: 0.04, ease: "none" }, 0.2);
+    tl.to("#bd-flash", { opacity: 0.08, duration: 0.08, ease: "none" }, 0.24);
+    tl.to("#bd-flash", { opacity: 0.5, duration: 0.04, ease: "none" }, 0.34);
+    tl.to("#bd-flash", { opacity: 0, duration: 0.5, ease: "power2.out" }, 0.38);
+    tl.to("#bd-flash", { opacity: 0.75, duration: 0.04, ease: "none" }, 13.343);
+    tl.to("#bd-flash", { opacity: 0.08, duration: 0.08, ease: "none" }, 13.383);
+    tl.to("#bd-flash", { opacity: 0.5, duration: 0.04, ease: "none" }, 13.483);
+    tl.to("#bd-flash", { opacity: 0, duration: 0.5, ease: "power2.out" }, 13.523);
+    tl.to("#bd-flash", { opacity: 0.75, duration: 0.04, ease: "none" }, 34.96);
+    tl.to("#bd-flash", { opacity: 0.08, duration: 0.08, ease: "none" }, 35.0);
+    tl.to("#bd-flash", { opacity: 0.5, duration: 0.04, ease: "none" }, 35.1);
+    tl.to("#bd-flash", { opacity: 0, duration: 0.5, ease: "power2.out" }, 35.14);
+    tl.to("#bd-flash", { opacity: 0.75, duration: 0.04, ease: "none" }, 38.321999999999996);
+    tl.to("#bd-flash", { opacity: 0.08, duration: 0.08, ease: "none" }, 38.362);
+    tl.to("#bd-flash", { opacity: 0.5, duration: 0.04, ease: "none" }, 38.462);
+    tl.to("#bd-flash", { opacity: 0, duration: 0.5, ease: "power2.out" }, 38.502);
+    window.__timelines["backdrop"] = tl;
+  </script>
+</template>

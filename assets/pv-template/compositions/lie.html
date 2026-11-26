@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Noto Sans JP", sans-serif;
+      color: #f2eee6;
+      overflow: hidden;
+    }
+    #li-l1 { position: absolute; left: 160px; top: 330px; font-size: 96px; font-weight: 900; }
+    #li-l2 { position: absolute; left: 160px; top: 480px; font-size: 150px; font-weight: 900; white-space: nowrap; }
+    #li-word { display: inline-block; color: #d7263d; }
+  </style>
+  <div
+    id="root"
+    data-composition-id="lie"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[{"id": "lie_before", "type": "string", "label": "1行目", "default": "この中の誰かが、"}, {"id": "lie_word", "type": "string", "label": "赤くする語", "default": "嘘"}, {"id": "lie_after", "type": "string", "label": "2行目の残り", "default": "をついている"}]'
+  >
+    <div id="li-l1" class="clip" data-start="0" data-duration="3.062" data-var-text="lie_before">この中の誰かが、</div>
+    <div id="li-l2" class="clip" data-start="0" data-duration="3.062"><span id="li-word" data-var-text="lie_word">嘘</span><span id="li-after" data-var-text="lie_after">をついている</span></div>
+  </div>
+  <script>
+    gsap.set("#li-l1", { opacity: 0, clipPath: "inset(0 100% 0 0)" });
+    gsap.set("#li-word", { opacity: 0, scale: 1.6, transformOrigin: "50% 60%" });
+    gsap.set("#li-after", { opacity: 0, clipPath: "inset(0 100% 0 0)" });
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#li-l1", { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power2.out" }, 0.25);
+    // 1.374 s: 読み上げが「嘘」に来たところで赤い語が落ちる(低音の一打)
+    tl.fromTo("#li-word", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.25, ease: "power4.out" }, 1.374);
+    tl.fromTo("#li-after", { opacity: 0, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power2.out" }, 1.574);
+    tl.to(["#li-l1", "#li-l2"], { opacity: 0, duration: 0.2, ease: "power2.in" }, 2.842);
+    window.__timelines["lie"] = tl;
+  </script>
+</template>

@@ -1,2 +1,7 @@
 runs/
 bin/
+.env
+.DS_Store
+.cache/
+# 効果音は Pixabay の素材のため同梱しない(mmf が HyperFrames のパッケージから取り出す)
+assets/pv-template/assets/sfx/*.mp3
