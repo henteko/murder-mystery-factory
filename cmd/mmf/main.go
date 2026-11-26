@@ -63,7 +63,7 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `使い方:
   mmf run --players 4 --duration 180 --setting "孤島の洋館" [--scenario-budget 10m] [--testplay-limit 10m]
-  mmf resume [--scenario-budget 30m] [--reset-budget] [--testplay-limit 25m] [--more-entries phase=n]... <run>
+  mmf resume [--scenario-budget 30m] [--reset-budget] [--testplay-limit 25m] [--more-entries phase=n]... [--goto phase] <run>
   mmf status <run>
 補助(マスターとエージェント用): agent, wait, player, ask, note, gate
 `)
@@ -160,6 +160,7 @@ func cmdResume(args []string) error {
 	budget := fs.Duration("scenario-budget", 0, "シナリオの制限時間を変える(使った時間は引き継ぐ。例: 30m)")
 	reset := fs.Bool("reset-budget", false, "シナリオの制限時間の使った時間を 0 に戻す")
 	tpLimit := fs.Duration("testplay-limit", 0, "テストプレイ 1 回の制限時間を変える(例: 25m)")
+	gotoPhase := fs.String("goto", "", "このフェーズから再開する(例: synopsis.draft)。途中のフェーズは合格したことにする")
 	var extra entriesFlag
 	fs.Var(&extra, "more-entries", "フェーズに入れる回数の上限を、今の回数 + n にする(例: scenario.testplay=4)。何度でも指定できる")
 	_ = fs.Parse(args)
@@ -205,6 +206,17 @@ func cmdResume(args []string) error {
 	}
 	if *reset {
 		st.ScenarioBudgetUsed = 0
+	}
+	if *gotoPhase != "" {
+		if !slices.Contains(state.Ordered, *gotoPhase) {
+			return fmt.Errorf("知らないフェーズです: %s", *gotoPhase)
+		}
+		fmt.Printf("%s から %s へ移します\n", st.Phase, *gotoPhase)
+		st.Move(*gotoPhase, "user", "利用者の指示で移動(途中のフェーズは合格したことにする)", 0)
+		st.Status, st.Reason = state.StatusRunning, ""
+		if slices.Index(state.Ordered, *gotoPhase) > slices.Index(state.Ordered, state.ScenarioCheck) {
+			st.ScenarioPassed = true
+		}
 	}
 	if err := st.Save(runDir); err != nil {
 		return err
