@@ -10,6 +10,8 @@ YAML の解釈を確かめるには `{{.MMCheck}} explain -o {{.RunDir}}/scenari
 - 各キャラ資料に書かれた「知っていること」が、YAML のその人物の `knows`・`handouts[].knows` の範囲に収まっているか(知らないはずのことを書いていないか)
 - 探索カードの内容が YAML の `clues` と一致しているか
 - GM 用解説の真相・エンディングが YAML の `solution_facts`・`endings` と一致しているか
+- GM 用解説の調査の回数・各回の枚数・各回に引けるカード(調べられる場所)が、YAML の `exploration.rounds`(探索が 1 回なら `draws_per_player`)と一致しているか。ずれていれば **must**。どちらを直すべきかで `target` を選ぶ
+- `{{.RunDir}}/scenario/progression-proposal.md` があれば読む(資料の担当からの、進行を変えたいという提案)。もっともな提案なら、`target: yaml` の must として指摘に入れる(YAML の `exploration.rounds` を直すため)
 - 資料が {{.Players}} 人分そろっているか
 
 `target`:
