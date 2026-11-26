@@ -44,6 +44,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/runs", s.listRuns)
 	mux.HandleFunc("GET /api/runs/{id}", s.getRun)
 	mux.HandleFunc("GET /api/runs/{id}/files/{path...}", s.getFile)
+	mux.HandleFunc("GET /api/runs/{id}/plays/{round}/{play}", s.getPlay)
 	mux.HandleFunc("POST /api/runs", s.guard(s.startRun))
 	mux.HandleFunc("POST /api/runs/{id}/resume", s.guard(s.resumeRun))
 	mux.HandleFunc("POST /api/runs/{id}/stop", s.guard(s.stopRun))

@@ -37,6 +37,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--ink); font: 14px/1.6 var(--sans); }
 a { color: var(--info); }
@@ -203,6 +204,47 @@ table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
 .vlist .remark { margin-top: 6px; font-size: 13px; color: var(--ok); }
 .vlist .remark::before { content: "エージェント: "; font-weight: 700; }
 
+/* テストプレイ */
+.tp-layout { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+.tp-list { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.tp-list button { text-align: left; border-radius: 10px; padding: 8px 10px; }
+.tp-list button.on { border-color: var(--lamp); background: var(--lamp-bg); }
+.tp-list .r { font-weight: 700; }
+.tp-list .s { font-size: 12px; color: var(--ink-soft); display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.seats { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.seat { display: flex; align-items: center; gap: 8px; }
+.ava { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--panel-2); border: 2px solid var(--line); flex: none; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: var(--ink-soft); font-size: 15px; }
+.ava.gm { background: var(--ink); color: var(--bg); border-color: var(--ink); font-size: 12px; }
+.seat .nm { font-weight: 700; }
+.badge-culprit { font-size: 11px; background: var(--ng-bg); color: var(--ng); border-radius: 999px; padding: 0 7px; font-weight: 700; margin-left: 4px; }
+.tp-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.tp-controls select { width: auto; }
+.tp-controls .prog { color: var(--ink-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tp-controls label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+.tp-controls input[type=checkbox] { width: auto; }
+.verdict { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 13px; }
+.verdict .sum { flex-basis: 100%; color: var(--ink-soft); }
+.chat { display: flex; flex-direction: column; gap: 14px; }
+.msg { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+.msg .bub { background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; padding: 10px 14px; min-width: 0; }
+.msg.gm .bub { background: var(--panel); border-color: var(--ink-faint); }
+.msg.gm.dm .bub { border-style: dashed; }
+.msg .who { font-size: 12px; color: var(--ink-faint); margin-bottom: 4px; }
+.msg .who b { color: var(--ink); font-size: 13px; }
+.msg .bub .doc { font-size: 14px; line-height: 1.75; max-width: none; }
+.msg .bub .doc h1 { font-size: 16px; margin: 6px 0; }
+.msg .bub .doc h2 { font-size: 15px; margin: 10px 0 6px; }
+.msg .bub .doc p:last-child { margin-bottom: 0; }
+.whisper { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--info-bg); color: var(--info); font-size: 13px; }
+.whisper::before { content: "密談 "; font-weight: 700; }
+.phase-banner { text-align: center; margin: 10px 0 2px; }
+.phase-banner span { display: inline-block; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 4px 18px; font-weight: 700; letter-spacing: 0.1em; }
+.gm-note { font-size: 12px; color: var(--ink-faint); border-left: 2px solid var(--line); padding: 2px 10px; margin-left: 50px; white-space: pre-wrap; }
+.join { font-size: 12px; color: var(--ink-faint); text-align: center; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.chat .fresh { animation: pop 300ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .chat .fresh { animation: none; } }
+
 /* 成果物 */
 .viewtabs { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .viewtabs button { border: none; background: transparent; padding: 5px 14px; border-radius: 8px; font-weight: 700; color: var(--ink-soft); }
@@ -245,6 +287,8 @@ table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
 .reader iframe { width: 100%; height: 75vh; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 
 @media (max-width: 900px) {
+  .tp-layout { grid-template-columns: 1fr; }
+  .tp-list { position: static; }
   .mmc, .kpis { grid-template-columns: 1fr; }
   .works { grid-template-columns: 1fr; }
   .wnav { position: static; }
@@ -325,7 +369,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const STATUS = { running: "実行中", done: "完了", giveup: "打ち切り", error: "エラー", starting: "起動中" };
 const PHASE_LABEL = {};
 const [hashId, hashView] = location.hash.slice(1).split(":");
-const ui = { selected: hashId || null, view: hashView === "works" ? "works" : "progress", work: null, worksSig: null,
+const ui = { selected: hashId || null, view: ["works", "play"].includes(hashView) ? hashView : "progress", work: null, worksSig: null,
+  play: null, playSig: null, playData: null, replay: null, spoil: false, speed: 1500,
   fbFilter: "all", openFb: new Set(), viewer: null, detail: null };
 const textCache = new Map();
 
@@ -379,14 +424,14 @@ $("#runs").addEventListener("click", (e) => { const li = e.target.closest(".run-
 $("#runs").addEventListener("keydown", (e) => { if (e.key === "Enter") { const li = e.target.closest(".run-item"); if (li) select(li.dataset.id); } });
 
 function select(id) {
-  if (ui.selected !== id) { ui.openFb.clear(); ui.viewer = null; ui.work = null; ui.worksSig = null; }
+  if (ui.selected !== id) { ui.openFb.clear(); ui.viewer = null; ui.work = null; ui.worksSig = null; stopReplay(); ui.play = null; ui.playSig = null; }
   ui.selected = id;
   setHash();
   document.querySelectorAll(".run-item").forEach((li) => li.classList.toggle("sel", li.dataset.id === id));
   loadDetail();
 }
 
-function setHash() { history.replaceState(null, "", "#" + ui.selected + (ui.view === "works" ? ":works" : "")); }
+function setHash() { history.replaceState(null, "", "#" + ui.selected + (ui.view !== "progress" ? ":" + ui.view : "")); }
 
 // ---- 詳細 ----
 async function loadDetail() {
@@ -405,7 +450,8 @@ async function loadDetail() {
 
 function render(d) {
   if (ui.view === "works") return renderWorksPage(d);
-  ui.worksSig = null;
+  if (ui.view === "play") return renderPlayPage(d);
+  ui.worksSig = null; ui.playSig = null;
   const keep = { scrollFb: $("#fbList")?.scrollTop };
   const el = $("#detail");
   const elapsed = d.created_at ? ((d.status === "running" || d.status === "starting" ? Date.now() : new Date(d.updated_at)) - new Date(d.created_at)) / 1000 : 0;
@@ -459,14 +505,152 @@ function render(d) {
 function viewTabs() {
   return `<div class="viewtabs" role="tablist">
     <button type="button" role="tab" data-view="progress" class="${ui.view === "progress" ? "on" : ""}">進み具合</button>
+    <button type="button" role="tab" data-view="play" class="${ui.view === "play" ? "on" : ""}">テストプレイ</button>
     <button type="button" role="tab" data-view="works" class="${ui.view === "works" ? "on" : ""}">成果物</button></div>`;
 }
 function bindViewTabs() {
   document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
     if (ui.view === b.dataset.view) return;
-    ui.view = b.dataset.view; ui.worksSig = null; setHash(); render(ui.detail);
+    stopReplay(); ui.view = b.dataset.view; ui.worksSig = null; ui.playSig = null; setHash(); render(ui.detail);
   }));
 }
+
+// ---- テストプレイ(卓) ----
+function renderPlayPage(d) {
+  const plays = (d.plays || []).filter((p) => p.log);
+  const sig = JSON.stringify([plays.map((p) => [p.round, p.play, p.lines, !!p.result]), ui.play]);
+  if (sig === ui.playSig && $("#chat")) return;
+  ui.playSig = sig;
+  if (!ui.play || !plays.find((p) => `${p.round}-${p.play}` === ui.play)) ui.play = plays.length ? `${plays[0].round}-${plays[0].play}` : null;
+  const title = d.title || (d.input && d.input.setting) || d.id;
+  const mark = (v) => v === undefined ? "" : v ? "○" : "×";
+  $("#detail").innerHTML = `
+    <section class="head">
+      <div><h1>${esc(title)}</h1><div class="meta"><span class="pill ${esc(d.status)}">${d.live ? '<span class="dot live"></span>' : ""}${esc(STATUS[d.status] || d.status)}</span>
+        <span>テストプレイの卓</span></div></div>
+      <div class="actions">${viewTabs()}</div>
+    </section>
+    ${plays.length ? `<div class="tp-layout">
+      <nav class="tp-list" aria-label="テストプレイ">${plays.map((p) => {
+        const r = p.result || {}; const k = `${p.round}-${p.play}`;
+        const st = !p.result ? `<span class="pill running">${d.live ? "進行中・判定待ち" : "判定なし"}</span>` :
+          `<span class="pill ${r.culprit_ok && r.motive_ok && r.trick_ok && !r.too_easy ? "pass" : "fail"}">${r.culprit_ok && r.motive_ok && r.trick_ok && !r.too_easy ? "合格" : r.too_easy ? "簡単すぎる" : "解けない"}</span>`;
+        return `<button type="button" data-play="${k}" class="${k === ui.play ? "on" : ""}"><div class="r">ラウンド ${p.round} ・ ${p.play} 回目</div><div class="s">${st}<span>${p.lines} 発言</span></div></button>`;
+      }).join("")}</nav>
+      <section class="card" id="playCard"><p class="hint">読み込んでいます…</p></section></div>` : `<p class="empty">まだテストプレイはありません。</p>`}`;
+  bindViewTabs();
+  document.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", () => { stopReplay(); ui.play = b.dataset.play; ui.playSig = null; render(ui.detail); }));
+  if (ui.play) loadPlay();
+}
+
+async function loadPlay() {
+  const [r, p] = ui.play.split("-");
+  let v;
+  try { v = await api(`/api/runs/${encodeURIComponent(ui.selected)}/plays/${r}/${p}`); } catch (e) { $("#playCard").innerHTML = `<p class="hint">読めません: ${esc(e.message)}</p>`; return; }
+  ui.playData = v;
+  const chars = Object.fromEntries(v.chars.map((c) => [c.id, c]));
+  ui.chars = chars;
+  const res = v.result || {};
+  const ok = (x) => x === undefined ? "—" : `<span class="mk ${x ? "y" : "n"}" style="font-weight:700;color:var(${x ? "--ok" : "--ng"})">${x ? "届いた" : "届かない"}</span>`;
+  $("#playCard").innerHTML = `
+    <div class="seats">
+      <div class="seat"><span class="ava gm">GM</span><span class="nm">GM</span></div>
+      ${v.chars.map((c) => `<div class="seat">${avatar(c)}<span class="nm">${esc(c.name)}${c.culprit ? `<span class="badge-culprit spoil" ${ui.spoil ? "" : "hidden"}>犯人</span>` : ""}</span></div>`).join("")}
+    </div>
+    ${v.result ? `<div class="verdict spoil" ${ui.spoil ? "" : "hidden"}><span>犯人 ${ok(res.culprit_ok)}</span><span>動機 ${ok(res.motive_ok)}</span><span>トリック ${ok(res.trick_ok)}</span>
+      <span>簡単すぎる ${res.too_easy === undefined ? "—" : res.too_easy ? '<b style="color:var(--ng)">はい</b>' : '<b style="color:var(--ok)">いいえ</b>'}</span>
+      ${res.summary ? `<span class="sum">判定: ${esc(res.summary)}</span>` : ""}</div>` : ""}
+    <div class="tp-controls">
+      <button type="button" class="primary" id="rpPlay">最初から再生</button>
+      <button type="button" id="rpPause" hidden>一時停止</button>
+      <button type="button" id="rpAll">全部表示</button>
+      <select id="rpSpeed" aria-label="再生の速さ"><option value="600">速い</option><option value="1500">ふつう</option><option value="3000">ゆっくり</option></select>
+      <label><input type="checkbox" id="rpSpoil" ${ui.spoil ? "checked" : ""}>犯人と判定を表示</label>
+      <span class="prog" id="rpProg"></span>
+      ${v.report ? `<button type="button" data-goreport="${esc(v.report)}">GM の報告を読む</button>` : ""}
+    </div>
+    <p class="hint">${esc(v.start || "")} 〜 ${esc(v.end || "")} ・ プレイヤーには自分のキャラ資料だけが渡されています。GM が全員に同じ文面を送った分は「全員」にまとめています。</p>
+    <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
+    <div class="chat" id="chat"></div>`;
+  $("#rpSpeed").value = String(ui.speed);
+  $("#rpSpeed").addEventListener("change", (e) => { ui.speed = Number(e.target.value); if (ui.replay && !ui.replay.paused) { stopTimer(); startTimer(); } });
+  $("#rpSpoil").addEventListener("change", (e) => { ui.spoil = e.target.checked; document.querySelectorAll(".spoil").forEach((x) => (x.hidden = !ui.spoil)); });
+  $("#rpPlay").addEventListener("click", () => startReplay());
+  $("#rpPause").addEventListener("click", () => togglePause());
+  $("#rpAll").addEventListener("click", () => { stopReplay(); showAll(); });
+  document.querySelector("[data-goreport]")?.addEventListener("click", (e) => { ui.view = "works"; setHash(); window.open(fileURL(e.target.dataset.goreport), "_blank", "noopener"); ui.view = "play"; setHash(); });
+  if (ui.replay) { $("#chat").innerHTML = ""; for (let i = 0; i < ui.replay.idx; i++) appendEntry(v.entries[i], false); updateProg(); setReplayButtons(); }
+  else showAll();
+}
+
+function avatar(c) {
+  if (c && c.img) return `<img class="ava" src="${fileURL(c.img)}" alt="">`;
+  const n = c ? c.name : "?";
+  return `<span class="ava" aria-hidden="true">${esc([...n][0] || "?")}</span>`;
+}
+function charName(id) { return (ui.chars && ui.chars[id] && ui.chars[id].name) || id; }
+
+function entryHTML(e) {
+  if (e.kind === "join") return `<div class="join">${esc(charName(e.from))} が席に着きました ・ ${esc(e.time)}</div>`;
+  if (e.kind === "note") {
+    const first = e.text.split("\n")[0];
+    return (e.phase ? `<div class="phase-banner"><span>${esc(e.phase)}</span></div>` : "") + `<div class="gm-note">${esc(e.time)} GM のメモ: ${esc(e.phase ? e.text.replace(first, "").trim() || first : e.text)}</div>`;
+  }
+  if (e.kind === "gm") {
+    const to = e.all ? "全員" : e.to.map(charName).join("・");
+    if (e.same && e.same.length) {
+      return `<div class="msg gm dm"><span class="ava gm">GM</span><div class="bub"><div class="who"><b>GM</b> → ${esc(to)} ・ ${esc(e.time)}</div><div class="hint" style="margin:0">${esc(e.same.map(charName).join("・"))}に送ったのと同じ文面(${[...e.text].length} 字)</div></div></div>`;
+    }
+    return `<div class="msg gm ${e.all ? "" : "dm"}"><span class="ava gm">GM</span><div class="bub"><div class="who"><b>GM</b> → ${esc(to)} ・ ${esc(e.time)}</div><div class="doc">${md(e.text)}</div></div></div>`;
+  }
+  // プレイヤー: 「密談:」で始まる行は密談として分ける
+  const lines = e.text.split("\n");
+  const open = [], whis = [];
+  for (const l of lines) (/^\s*(\*\*)?(密談返信|密談)(\*\*)?\s*[:：]/.test(l) ? whis : open).push(l.replace(/^\s*(\*\*)?(密談返信|密談)(\*\*)?\s*[:：]\s*/, ""));
+  const c = ui.chars && ui.chars[e.from];
+  return `<div class="msg">${avatar(c || { name: e.from })}<div class="bub"><div class="who"><b>${esc(charName(e.from))}</b>${c && c.culprit ? `<span class="badge-culprit spoil" ${ui.spoil ? "" : "hidden"}>犯人</span>` : ""} ・ ${esc(e.time)}</div>
+    <div class="doc">${md(open.join("\n"))}</div>${whis.filter((w) => w.trim() && !/^(なし|特になし|ありません|無し|-|ー)[。.]?$/.test(w.trim())).map((w) => `<div class="whisper">${esc(w)}</div>`).join("")}</div></div>`;
+}
+
+function appendEntry(e, fresh) {
+  const chat = $("#chat");
+  if (!chat || !e) return;
+  chat.insertAdjacentHTML("beforeend", `<div class="${fresh ? "fresh" : ""}">${entryHTML(e)}</div>`);
+}
+function showAll() {
+  const v = ui.playData; const chat = $("#chat");
+  if (!v || !chat) return;
+  chat.innerHTML = v.entries.map((e) => `<div>${entryHTML(e)}</div>`).join("");
+  $("#rpProg").textContent = `${v.entries.length} 件`;
+}
+function updateProg() { if (ui.replay && ui.playData) $("#rpProg").textContent = `${ui.replay.idx} / ${ui.playData.entries.length}`; }
+function setReplayButtons() {
+  const playing = ui.replay && !ui.replay.paused;
+  $("#rpPause") && ($("#rpPause").hidden = !ui.replay, $("#rpPause").textContent = playing ? "一時停止" : "続きを再生");
+}
+function startReplay() {
+  stopReplay();
+  ui.replay = { idx: 0, paused: false };
+  $("#chat").innerHTML = "";
+  startTimer(); setReplayButtons(); updateProg();
+}
+function startTimer() {
+  ui.replay.timer = setInterval(() => {
+    const v = ui.playData;
+    if (!v || ui.replay.idx >= v.entries.length) { stopTimer(); ui.replay.paused = true; setReplayButtons(); return; }
+    const e = v.entries[ui.replay.idx++];
+    appendEntry(e, true); updateProg();
+    const last = $("#chat").lastElementChild;
+    if (last) last.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, ui.speed);
+}
+function stopTimer() { if (ui.replay && ui.replay.timer) { clearInterval(ui.replay.timer); ui.replay.timer = null; } }
+function togglePause() {
+  if (!ui.replay) return;
+  if (ui.replay.paused) { ui.replay.paused = false; startTimer(); } else { ui.replay.paused = true; stopTimer(); }
+  setReplayButtons();
+}
+function stopReplay() { stopTimer(); ui.replay = null; }
 
 // ---- 成果物 ----
 function worksGroups(arts) {
@@ -765,7 +949,7 @@ function renderPlays(d) {
         <td>${r.summary ? esc(r.summary) : `<span style="color:var(--ink-faint)">${p.result ? "" : "判定待ち"}</span>`}
           ${r.too_easy_reason ? `<div class="notes">理由: ${esc(r.too_easy_reason)}</div>` : ""}
           ${p.notes && p.notes.length ? `<div class="notes">${p.notes.slice(-4).map(esc).join("<br>")}</div>` : ""}</td>
-        <td style="white-space:nowrap">${p.log ? `<button type="button" data-file="${esc(p.log)}">会話 (${p.lines})</button>` : ""}
+        <td style="white-space:nowrap">${p.log ? `<button type="button" data-openplay="${p.round}-${p.play}">卓を見る</button> <button type="button" data-file="${esc(p.log)}">ログ (${p.lines})</button>` : ""}
           ${p.report ? `<button type="button" data-file="${esc(p.report)}">GM の報告</button>` : ""}</td>
       </tr>`;
     }).join("")}
@@ -791,6 +975,9 @@ function bind(d) {
     catch (e) { toast("止められませんでした: " + e.message); }
   });
   $("#resumeBtn")?.addEventListener("click", () => openResume(d));
+  document.querySelectorAll("[data-openplay]").forEach((b) => b.addEventListener("click", () => {
+    ui.play = b.dataset.openplay; ui.view = "play"; ui.playSig = null; setHash(); render(ui.detail); window.scrollTo({ top: 0 });
+  }));
   document.querySelectorAll("[data-fb]").forEach((b) => b.addEventListener("click", () => { ui.fbFilter = b.dataset.fb; render(ui.detail); }));
   document.querySelectorAll("details.fb").forEach((det) => det.addEventListener("toggle", () => { det.open ? ui.openFb.add(det.dataset.name) : ui.openFb.delete(det.dataset.name); }));
   document.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); showFile(b.dataset.file); }));
