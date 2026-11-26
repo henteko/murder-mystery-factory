@@ -44,28 +44,37 @@ func (o RunOpts) args() []string {
 	return a
 }
 
-// RunFG は hc run(前面)で argv を実行し、終わるまで待つ。ctx が切れたら端末を kill する。
-func (h HC) RunFG(ctx context.Context, o RunOpts, argv ...string) error {
-	o.BG = false
-	cmd := exec.Command(h.Bin, append(o.args(), argv...)...)
-	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
-	if err := cmd.Start(); err != nil {
-		return err
+// RunWait は argv をバックグラウンドの端末で起動し、端末が終わる(state が finished になる)まで待つ。
+// ctx が切れたら端末を kill する。
+//
+// hc run の前面実行は使わない。中身が claude のとき、プログラムが動いている途中で
+// 正常終了として戻ることがあったため(2026-11-26 に観察)。
+func (h HC) RunWait(ctx context.Context, o RunOpts, argv ...string) (exitCode int, err error) {
+	l, err := h.RunBG(o, argv...)
+	if err != nil {
+		return -1, err
 	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
-	select {
-	case err := <-done:
-		if err != nil {
-			return fmt.Errorf("hc run %s: %w: %s", o.Name, err, tail(out.String(), 2000))
+	t := l.Address
+	if t == "" {
+		t = o.Name
+	}
+	for {
+		if ctx.Err() != nil {
+			_ = h.Kill(t)
+			return -1, ctx.Err()
 		}
-		return nil
-	case <-ctx.Done():
-		_ = h.Kill(o.Name)
-		_ = cmd.Process.Kill()
-		<-done
-		return ctx.Err()
+		info, err := h.Get(t)
+		if err == nil && info.State != "live" {
+			if info.ExitCode != nil {
+				return *info.ExitCode, nil
+			}
+			return -1, fmt.Errorf("%s は終了コードなしで終わりました(%s)", o.Name, info.Reason)
+		}
+		wait := 30 * time.Second
+		if dl, ok := ctx.Deadline(); ok {
+			wait = max(time.Second, min(wait, time.Until(dl)))
+		}
+		_, _ = h.Wait(t, wait)
 	}
 }
 
@@ -135,12 +144,14 @@ func (h HC) Wait(t string, timeout time.Duration) (*WaitResult, error) {
 
 // Info は hc get の結果の一部。
 type Info struct {
-	Address string          `json:"address"`
-	Name    string          `json:"name"`
-	Parent  string          `json:"parent"`
-	State   string          `json:"state"` // live / finished
-	Status  json.RawMessage `json:"status"`
-	Cwd     string          `json:"cwd"`
+	Address  string          `json:"address"`
+	Name     string          `json:"name"`
+	Parent   string          `json:"parent"`
+	State    string          `json:"state"` // live / finished
+	Status   json.RawMessage `json:"status"`
+	Cwd      string          `json:"cwd"`
+	ExitCode *int            `json:"exit_code"`
+	Reason   string          `json:"reason"`
 }
 
 // StatusWord は status の 1 語。

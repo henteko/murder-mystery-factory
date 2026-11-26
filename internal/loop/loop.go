@@ -190,13 +190,17 @@ export BASH_DEFAULT_TIMEOUT_MS="$9" BASH_MAX_TIMEOUT_MS="$9"
 exec "$2" -p --no-chrome --strict-mcp-config --model "$3" --permission-mode "$4" --add-dir "$5" --add-dir "$6" --output-format stream-json --verbose < "$7" > "$8/stream.jsonl" 2> "$8/stderr.log"`
 	env := agent.Env{Cfg: r.Cfg, RunDir: r.RunDir, State: st}
 	name := env.TermName(fmt.Sprintf("master-%d", st.Iteration))
-	return r.HC.RunFG(ctx, hcx.RunOpts{
+	code, err := r.HC.RunWait(ctx, hcx.RunOpts{
 		Name: name, Cwd: r.RunDir, NoNotify: true,
 		Labels: map[string]string{"mmf": st.RunID, "role": "master"},
 	}, "/bin/sh", "-c", script, "mmf-master",
 		r.RunDir, r.Cfg.Claude, r.Cfg.MasterModel, r.Cfg.PermissionMode,
 		r.Cfg.MMFactory, filepath.Dir(filepath.Dir(r.Cfg.MMCheck)),
 		promptPath, iterDir, ms)
+	if err == nil && code != 0 {
+		err = fmt.Errorf("マスターの claude が終了コード %d で終わりました(%s/stderr.log)", code, iterDir)
+	}
+	return err
 }
 
 func readReport(p string) (*Report, error) {

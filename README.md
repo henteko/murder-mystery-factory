@@ -1,0 +1,71 @@
+# murder-mystery-factory
+
+プレイ人数・プレイ時間の目安・舞台設定から、矛盾のないマーダーミステリーのシナリオ一式・あらすじ・PV を自動で作るファクトリー。CLI は `mmf`。
+
+設計は [docs/DESIGN.md](docs/DESIGN.md)。
+
+## 前提
+
+- `claude`(Claude Code)、`hc`(herdr-core)
+- mmcheck: `~/dev/murder-mystery-checker/bin/mmcheck`
+- PV の型・BGM・合格条件: `~/Desktop/mm-factory/`
+- Node.js(`npx hyperframes`)、Python 3、ffprobe、Gemini の API キー(`~/.gemini.env`)
+
+## 使い方
+
+```sh
+go build -o bin/mmf ./cmd/mmf
+
+# hc の端末の中で実行する(子エージェントの親子関係に必要)
+hc run --name mmf bin/mmf run --players 4 --duration 180 --setting "吹雪の山荘"
+
+bin/mmf status runs/<run-id>    # 状態と直近の遷移
+bin/mmf resume runs/<run-id>    # 止まった(giveup・error・中断)生成を続ける
+```
+
+生成ごとの作業ディレクトリは `runs/<run-id>/`。trust 済みのこのリポジトリの中に置く(外に置くと、サブエージェントが trust の確認画面で止まる)。
+
+| オプション | 既定 | 意味 |
+|---|---|---|
+| `--scenario-budget` | `10m` | 骨子作成から最初の mmcheck 合格までの制限時間。超えたら giveup |
+| `--testplay-limit` | `10m` | テストプレイ 1 回の制限時間 |
+| `--master-model` / `--agent-model` / `--player-model` | opus / opus / sonnet | モデル |
+| `--permission-mode` | `auto` | マスターとサブエージェントの claude の権限モード |
+| `--config` | — | 設定ファイル(JSON)。項目は `runs/<id>/config.json` と同じ |
+
+## 成果物
+
+`runs/<run-id>/` の中:
+
+| パス | 中身 |
+|---|---|
+| `scenario/scenario.yaml` | シナリオ(mmcheck の対象) |
+| `scenario/handouts/*.md` | キャラ資料 |
+| `scenario/cards/*.md` | 探索カード |
+| `scenario/gm-guide.md` | GM 用解説 |
+| `synopsis.md` | あらすじ |
+| `pv/renders/pv.mp4` | PV |
+
+経緯は `progress.md`(マスターの作業ログ)、`mmf.log`(ループのログ)、`state.json`(遷移の履歴)、`feedback/`(検査とレビューの結果)、`logs/<反復>/`(マスターのプロンプトと出力、サブエージェントに渡したタスク)、`testplay/`(テストプレイの会話と判定)。反復ごとの状態は `runs/<id>/.history`(作業ツリーの外に置いた git)に commit される。
+
+```sh
+git --git-dir=runs/<id>/.history --work-tree=runs/<id> log --oneline
+```
+
+## 構成
+
+| パス | 中身 |
+|---|---|
+| `cmd/mmf/` | CLI。`run` `resume` `status` と、マスター・エージェント用の `agent` `wait` `player` `ask` `note` `gate` |
+| `internal/loop/` | Ralph loop。マスターの起動、報告の確認、ゲート、制限時間と上限 |
+| `internal/gate/` | Go 側の検査(mmcheck、テストプレイ、レビュー、PV、最終) |
+| `internal/agent/` | hc でのサブエージェント・プレイヤーの起動と、テストプレイの中継 |
+| `internal/state/` | フェーズと遷移、`state.json` |
+| `internal/hcx/` | hc の呼び出し |
+| `prompts/` | マスター(`master.md`、`phases/`)とエージェント(`agents/`)のプロンプト。バイナリに埋め込まれる |
+
+## 開発
+
+```sh
+go test ./...
+```

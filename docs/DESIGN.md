@@ -91,8 +91,14 @@ final:    [Go: 全成果物を再検査] ─✗→ 該当フェーズへ戻す /
 ### ここから決まる決まり
 
 - サブエージェント(子)は `claude`(対話型)で起動し、最初のタスクは `hc run` の引数で渡す。
-- 子は結果を決められたパスのファイルに書いて終わる。マスターは `hc wait --children all` で待ち、その後でファイルを読む。`hc wait` が `blocked` や `error` を返した場合は `hc read` で画面を確認し、`feedback/` に記録する。
-- 子は対話型なので、マスターの子同士(GM ↔ プレイヤー)の `hc send` は届く。テストプレイの中継はこれで行う。
+- 子は結果を決められたパスのファイルに書いて終わる。マスターは `mmf agent --wait` / `mmf wait` で待ち(中で `hc wait` を回す)、その後でファイルを読む。`blocked` や `error` で返った場合は画面の末尾が結果に入る。
+- マスターも子も `--no-chrome --strict-mcp-config` で起動し、Chrome と MCP(claude.ai のコネクタを含む)のツールを外す。
+
+### 報告と遷移
+
+- マスターは `logs/<反復>/report.json` に `{"next_phase", "summary"}` を書いて終わる。`state.json` を書くのは mmf だけ。
+- mmf は `next_phase` が今のフェーズから選べるものかを確かめる。正しい報告がない反復が 3 回続いたら error で止める。
+- レビューのフェーズで前に進むには、`feedback/<phase>-<attempt><接尾辞>.json` がすべて `"verdict": "pass"` でなければならない。そうでなければ mmf が差し戻す。
 
 ## 7. エージェント一覧
 
@@ -106,7 +112,7 @@ final:    [Go: 全成果物を再検査] ─✗→ 該当フェーズへ戻す /
 | | scenario-reviewer | 推理できるか、手がかりの公平さ、ドラマ性 | 資料一式 | `feedback/` |
 | | testplay-gm ×2 | テストプレイの進行。プレイヤーを起動して中継する | 全資料 | `testplay/<n>/log.md` |
 | | player ×N ×2 | 自分のキャラとしてプレイする。犯人役は逃げ切りを目指す | 自分の資料だけ | (GM 経由) |
-| | testplay-judge | 合否の判定 | 真相、ログのみ | `testplay/<n>/result.json` |
+| | testplay-judge ×2 | 合否の判定 | 真相、ログのみ | `testplay/<R>/result-<n>.json` |
 | あらすじ | synopsis-writer | 事前情報だけで書くあらすじ | 公開される資料 | `synopsis.md` |
 | | spoiler-reviewer | ネタバレがないか(PV でも使う) | 成果物、真相 | `feedback/` |
 | | synopsis-reviewer | 惹きつける力、分かりやすさ | あらすじのみ | `feedback/` |
@@ -117,8 +123,9 @@ final:    [Go: 全成果物を再検査] ─✗→ 該当フェーズへ戻す /
 
 | タイミング | 検査 |
 |---|---|
-| `yaml.draft` の後 | `mmcheck check --format agent --strict` と `mmcheck stats --format agent --require ...` |
-| `pv.build` の後 | `npx hyperframes check`、mp4 があるか、尺、LUFS |
+| `scenario.yaml` の後(`scenario.check`) | `mmcheck check --format agent --strict` と `mmcheck stats --format agent --require ...` |
+| `pv.build` の後(`pv.check`) | `npx hyperframes check`(ok、lint の error 0)、`renders/pv.mp4` があるか、尺 30〜75 秒、-17〜-13 LUFS、ピーク -0.5 dBTP 以下で音割れなし |
+| `scenario.testplay` の後(`scenario.testplay_check`) | 判定の結果ファイルが 2 つあり、どちらも合格か |
 | `final` | 上の検査をすべてやり直し、成果物(§2)がそろっているか確認する |
 
 - 合格条件は `~/Desktop/mm-factory/requirements/hexagon-level-4p.req` を元にする。`size.players` は入力の人数に置き換え、規模の条件は人数に比例させる(`requirements/README.md` の目安)。
@@ -137,13 +144,13 @@ final:    [Go: 全成果物を再検査] ─✗→ 該当フェーズへ戻す /
 - **簡単すぎる**: 調査フェーズの前半までに全員が犯人を確信した、議論の時間の半分未満で結論が出た、詰まった箇所が 1 つもない、のどれか → 不合格
 - `result.json`: `{solved, culprit_ok, motive_ok, trick_ok, too_easy, too_easy_reason, stuck_points[]}`
 
-### 情報の分離(未検証)
+### 情報の分離(2026-11-26 に検証)
 
 プレイヤーが他人の資料を読めないようにする。
 
-- プレイヤーには `--tools ""` で組み込みツールを渡さず、資料は最初のメッセージに本文として渡す。
-- GM への返答は `hc send` で行う必要がある。Bash を許すと `cat` で他人の資料を読めてしまうので、返答の手段は実装のときに検証して決める。候補は「GM が `hc send --wait` の後に `hc read` で返答を読む」方式。
-- プレイヤーの cwd には自分の資料以外を置かない。trust 済みのディレクトリに置く必要がある点(§6)と両立させる。
+- プレイヤーは `--tools "" --no-chrome --strict-mcp-config --disable-slash-commands` で起動する。`--tools ""` だけでは MCP のツール(Chrome など)が残り、`file://` で他人の資料を読める恐れがあった。これらを付けると、API に渡るツールの一覧が空になることを記録で確かめた。
+- 資料は最初のメッセージに本文として渡す。プレイヤーの cwd(`testplay/<R>/tp<n>/players/<char>/`)は空。
+- プレイヤーはツールを持たないので、返答は GM が受け取りに行く。`mmf ask` が `hc send --wait` で話しかけ、プレイヤーの会話記録(`~/.claude/projects/<cwd のスラッグ>/*.jsonl`)から最新のターンの返答を読む。会話は `mmf ask` / `mmf note` が `log.md` に時刻付きで自動で残すので、GM が時間切れで終了させられてもログは残る。
 
 ## 10. ディレクトリ構成
 
