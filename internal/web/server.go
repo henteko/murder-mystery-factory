@@ -168,6 +168,8 @@ type runDetail struct {
 	Log       string         `json:"log"`
 	Budget    map[string]any `json:"budget"`
 	Done      bool           `json:"done"`
+	MMCheck   mmcheckStats   `json:"mmcheck"`
+	Redos     []redoInfo     `json:"redos"`
 }
 
 func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
@@ -210,6 +212,8 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 	d.Feedback = feedback(dir)
 	d.Plays = plays(dir)
 	d.Artifacts = artifacts(dir)
+	d.MMCheck = mmcheckUsage(dir)
+	d.Redos = redos(st)
 	for _, t := range runTerminals(live, st.RunID) {
 		d.Terminals = append(d.Terminals, t)
 	}
