@@ -176,7 +176,50 @@ dialog details summary { cursor: pointer; color: var(--ink-soft); font-size: 13p
 dialog .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .err { color: var(--ng); font-size: 13px; min-height: 1em; }
 
+/* 成果物 */
+.viewtabs { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.viewtabs button { border: none; background: transparent; padding: 5px 14px; border-radius: 8px; font-weight: 700; color: var(--ink-soft); }
+.viewtabs button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.works { display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: start; }
+.wnav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.wnav h3 { margin: 0 0 4px; font-size: 12px; color: var(--ink-faint); letter-spacing: 0.08em; }
+.wnav button { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 5px 10px; border-radius: 8px; color: var(--ink); }
+.wnav button:hover { background: var(--panel-2); }
+.wnav button.on { background: var(--lamp-bg); color: var(--lamp); font-weight: 700; }
+.reader { min-width: 0; }
+.reader .src { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); margin-bottom: 12px; display: flex; justify-content: space-between; gap: 8px; }
+.doc { font-size: 15px; line-height: 1.85; max-width: 46em; }
+.doc h1 { font-size: 26px; margin: 0 0 16px; line-height: 1.4; }
+.doc h2 { font-size: 20px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.doc h3 { font-size: 16px; margin: 22px 0 8px; }
+.doc h4 { font-size: 15px; margin: 18px 0 6px; }
+.doc p { margin: 0 0 12px; }
+.doc ul, .doc ol { margin: 0 0 12px; padding-left: 1.4em; }
+.doc li { margin: 2px 0; }
+.doc blockquote { margin: 0 0 14px; padding: 8px 14px; border-left: 3px solid var(--lamp); background: var(--panel-2); color: var(--ink-soft); border-radius: 0 8px 8px 0; }
+.doc code { font-family: var(--mono); font-size: 0.9em; background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+.doc pre { font-family: var(--mono); font-size: 13px; background: var(--panel-2); padding: 12px 14px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; }
+.doc pre code { background: none; padding: 0; }
+.doc hr { border: none; border-top: 1px solid var(--line); margin: 20px 0; }
+.doc .tw { overflow-x: auto; margin: 0 0 14px; }
+.doc table { border-collapse: collapse; font-size: 14px; }
+.doc th, .doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+.doc th { background: var(--panel-2); }
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.cardgrid .doc { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; font-size: 14px; line-height: 1.75; }
+.cardgrid .doc h1 { font-size: 17px; margin-bottom: 8px; }
+.pvwrap { display: flex; flex-direction: column; gap: 16px; }
+.pvwrap video { width: 100%; max-width: 960px; border-radius: 12px; background: #000; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.gallery figure { margin: 0; }
+.gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--panel-2); display: block; }
+.gallery img.wide { aspect-ratio: 16 / 9; }
+.gallery figcaption { font-size: 12px; color: var(--ink-faint); margin-top: 4px; font-family: var(--mono); }
+.reader iframe { width: 100%; height: 75vh; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+
 @media (max-width: 900px) {
+  .works { grid-template-columns: 1fr; }
+  .wnav { position: static; }
   .app { grid-template-columns: 1fr; height: auto; }
   .side { border-right: none; border-bottom: 1px solid var(--line); max-height: 40vh; }
   .grid2, .flow { grid-template-columns: 1fr; }
@@ -253,7 +296,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 const STATUS = { running: "実行中", done: "完了", giveup: "打ち切り", error: "エラー", starting: "起動中" };
 const PHASE_LABEL = {};
-const ui = { selected: location.hash.slice(1) || null, fbFilter: "all", openFb: new Set(), viewer: null, detail: null };
+const [hashId, hashView] = location.hash.slice(1).split(":");
+const ui = { selected: hashId || null, view: hashView === "works" ? "works" : "progress", work: null, worksSig: null,
+  fbFilter: "all", openFb: new Set(), viewer: null, detail: null };
+const textCache = new Map();
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { "X-MMF": "1", "Content-Type": "application/json", ...(opts.headers || {}) } });
@@ -305,12 +351,14 @@ $("#runs").addEventListener("click", (e) => { const li = e.target.closest(".run-
 $("#runs").addEventListener("keydown", (e) => { if (e.key === "Enter") { const li = e.target.closest(".run-item"); if (li) select(li.dataset.id); } });
 
 function select(id) {
-  if (ui.selected !== id) { ui.openFb.clear(); ui.viewer = null; }
+  if (ui.selected !== id) { ui.openFb.clear(); ui.viewer = null; ui.work = null; ui.worksSig = null; }
   ui.selected = id;
-  history.replaceState(null, "", "#" + id);
+  setHash();
   document.querySelectorAll(".run-item").forEach((li) => li.classList.toggle("sel", li.dataset.id === id));
   loadDetail();
 }
+
+function setHash() { history.replaceState(null, "", "#" + ui.selected + (ui.view === "works" ? ":works" : "")); }
 
 // ---- 詳細 ----
 async function loadDetail() {
@@ -328,6 +376,8 @@ async function loadDetail() {
 }
 
 function render(d) {
+  if (ui.view === "works") return renderWorksPage(d);
+  ui.worksSig = null;
   const keep = { scrollFb: $("#fbList")?.scrollTop };
   const el = $("#detail");
   const elapsed = d.created_at ? ((d.status === "running" || d.status === "starting" ? Date.now() : new Date(d.updated_at)) - new Date(d.created_at)) / 1000 : 0;
@@ -349,6 +399,7 @@ function render(d) {
         ${d.reason && d.status !== "running" ? `<div class="reason">${esc(d.reason)}</div>` : ""}
       </div>
       <div class="actions">
+        ${viewTabs()}
         ${d.live ? `<button class="danger" id="stopBtn">止める</button>` : ""}
         ${canResume && d.status !== "done" ? `<button id="resumeBtn">再開する</button>` : ""}
       </div>
@@ -363,7 +414,7 @@ function render(d) {
 
     ${d.feedback ? `<section class="card"><h2>検査とレビューの指摘 <span class="count">${d.feedback.length} 件</span></h2>${renderFeedback(d)}</section>` : ""}
     ${d.plays && d.plays.length ? `<section class="card"><h2>テストプレイ</h2>${renderPlays(d)}</section>` : ""}
-    ${d.artifacts ? `<section class="card"><h2>成果物 <span class="count">${d.artifacts.length} 件</span></h2>${renderFiles(d)}<div class="viewer" id="viewer"></div></section>` : ""}
+    ${d.artifacts ? `<section class="card"><h2>ファイル <span class="count">${d.artifacts.length} 件 ・ 読むときは上の「成果物」タブへ</span></h2>${renderFiles(d)}<div class="viewer" id="viewer"></div></section>` : ""}
 
     <section class="card">
       <details class="log" id="progLog" ${ui.progOpen ? "open" : ""}><summary>マスターの作業ログ(progress.md)</summary><pre>${esc(d.progress || "(まだありません)")}</pre></details>
@@ -374,6 +425,194 @@ function render(d) {
   bind(d);
   if (ui.viewer) showFile(ui.viewer, true);
   if (keep.scrollFb && $("#fbList")) $("#fbList").scrollTop = keep.scrollFb;
+}
+
+function viewTabs() {
+  return `<div class="viewtabs" role="tablist">
+    <button type="button" role="tab" data-view="progress" class="${ui.view === "progress" ? "on" : ""}">進み具合</button>
+    <button type="button" role="tab" data-view="works" class="${ui.view === "works" ? "on" : ""}">成果物</button></div>`;
+}
+function bindViewTabs() {
+  document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+    if (ui.view === b.dataset.view) return;
+    ui.view = b.dataset.view; ui.worksSig = null; setHash(); render(ui.detail);
+  }));
+}
+
+// ---- 成果物 ----
+function worksGroups(arts) {
+  const by = (re) => arts.filter((a) => re.test(a.path));
+  const base = (p) => p.split("/").pop().replace(/\.[^.]+$/, "");
+  const groups = [
+    { name: "あらすじ", entries: by(/^synopsis\.md$/).map((a) => ({ key: a.path, label: "あらすじ", file: a })) },
+    { name: "PV", entries: by(/^pv\/renders\/.+\.mp4$/).length || by(/^pv\/assets\/img\//).length ? [{ key: "@pv", label: "動画と画像" }] : [] },
+    { name: "GM 用", entries: by(/^scenario\/gm-guide\.md$/).map((a) => ({ key: a.path, label: "GM 用解説", file: a })) },
+    { name: "キャラ資料", entries: by(/^scenario\/handouts\/.+\.md$/).map((a) => ({ key: a.path, label: titleOf(a.path) || base(a.path), file: a })) },
+    { name: "探索カード", entries: (() => { const c = by(/^scenario\/cards\/.+\.md$/); return c.length ? [{ key: "@cards", label: `すべてのカード(${c.length} 枚)` }, ...c.map((a) => ({ key: a.path, label: titleOf(a.path) || base(a.path), file: a }))] : []; })() },
+    { name: "シナリオ(mmcheck)", entries: [
+      ...by(/^scenario\/scenario\.yaml$/).map((a) => ({ key: a.path, label: "scenario.yaml", file: a })),
+      ...by(/^scenario\/reading\.html$/).map((a) => ({ key: a.path, label: "判定器の読み(explain)", file: a })),
+      ...by(/^requirements\.req$/).map((a) => ({ key: a.path, label: "合格条件", file: a })) ] },
+    { name: "作るときの資料", entries: [
+      ...by(/^scenario\/concept\.md$/).map((a) => ({ key: a.path, label: "骨子", file: a })),
+      ...by(/^pv\/pv\.json$/).map((a) => ({ key: a.path, label: "PV の台本(pv.json)", file: a })),
+      ...by(/^pv\/art\/prompts\.json$/).map((a) => ({ key: a.path, label: "画像の指示", file: a })) ] },
+  ];
+  return groups.filter((g) => g.entries.length);
+}
+
+// 見出しの名前(読み込んだことのあるファイルだけ)
+const titles = new Map();
+function titleOf(path) { return titles.get(path); }
+function noteTitle(path, text) {
+  const m = text.match(/^#\s+(.+)$/m);
+  if (m) titles.set(path, m[1].replace(/^(ハンドアウト|探索カード)[:：]?\s*/, "").replace(/^c_[A-Za-z0-9_]+\s*[—–-]\s*/, "").trim());
+}
+
+function fileURL(path) { return `/api/runs/${encodeURIComponent(ui.selected)}/files/${path.split("/").map(encodeURIComponent).join("/")}`; }
+async function getText(f) {
+  const k = f.path + "|" + f.mtime;
+  if (textCache.has(k)) return textCache.get(k);
+  const res = await fetch(fileURL(f.path));
+  const t = res.ok ? await res.text() : `(読めません: ${res.status})`;
+  textCache.set(k, t); noteTitle(f.path, t);
+  return t;
+}
+
+function renderWorksPage(d) {
+  const arts = d.artifacts || [];
+  const sig = JSON.stringify([d.status, d.live, arts.map((a) => a.path + a.mtime)]);
+  if (sig === ui.worksSig && $("#reader")) return; // 中身が変わっていなければ描き直さない
+  ui.worksSig = sig;
+  const title = d.title || (d.input && d.input.setting) || d.id;
+  const groups = worksGroups(arts);
+  const all = groups.flatMap((g) => g.entries);
+  if (!ui.work || !all.find((e) => e.key === ui.work)) ui.work = all.length ? all[0].key : null;
+  $("#detail").innerHTML = `
+    <section class="head">
+      <div><h1>${esc(title)}</h1>
+        <div class="meta"><span class="pill ${esc(d.status)}">${d.live ? '<span class="dot live"></span>' : ""}${esc(STATUS[d.status] || d.status)}</span>
+          ${d.input && d.input.players ? `<span>${d.input.players} 人・約 ${d.input.duration_minutes} 分・${esc(d.input.setting)}</span>` : ""}
+          ${d.done ? "<span>最終成果物がそろっています</span>" : d.phase ? `<span>いま: <b>${esc(label(d.phase))}</b>(途中の版です)</span>` : ""}</div></div>
+      <div class="actions">${viewTabs()}</div>
+    </section>
+    ${all.length ? `<div class="works">
+      <nav class="wnav card" aria-label="成果物">${groups.map((g) => `<div><h3>${esc(g.name)}</h3>
+        ${g.entries.map((e) => `<button type="button" data-work="${esc(e.key)}" class="${e.key === ui.work ? "on" : ""}">${esc(e.label)}</button>`).join("")}</div>`).join("")}</nav>
+      <section class="card reader" id="reader"></section></div>` : `<p class="empty">まだ成果物がありません。シナリオの骨子ができると、ここに出ます。</p>`}`;
+  bindViewTabs();
+  document.querySelectorAll("[data-work]").forEach((b) => b.addEventListener("click", () => {
+    ui.work = b.dataset.work;
+    document.querySelectorAll("[data-work]").forEach((x) => x.classList.toggle("on", x === b));
+    showWork(arts);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }));
+  showWork(arts);
+  // キャラ資料とカードの名前を先に読んでおき、読めたら一覧の表示を名前にする
+  const unnamed = arts.filter((a) => /^scenario\/(handouts|cards)\//.test(a.path) && !titles.has(a.path));
+  if (unnamed.length) Promise.all(unnamed.map(getText)).then(() => {
+    unnamed.forEach((a) => { const b = document.querySelector(`[data-work="${CSS.escape(a.path)}"]`); if (b && titles.get(a.path)) b.textContent = titles.get(a.path); });
+  });
+}
+
+async function showWork(arts) {
+  const r = $("#reader");
+  if (!r || !ui.work) return;
+  const key = ui.work;
+  if (key === "@pv") {
+    const vids = arts.filter((a) => /^pv\/renders\/.+\.mp4$/.test(a.path));
+    const imgs = arts.filter((a) => /^pv\/assets\/img\//.test(a.path));
+    r.innerHTML = `<div class="pvwrap">
+      ${vids.map((v) => `<div><div class="src"><span>${esc(v.path)}</span><a href="${fileURL(v.path)}" target="_blank" rel="noopener">別のタブで開く</a></div><video src="${fileURL(v.path)}?m=${encodeURIComponent(v.mtime)}" controls preload="metadata"></video></div>`).join("") || `<p class="hint">動画はまだ書き出されていません</p>`}
+      ${imgs.length ? `<div><h3 style="margin:0 0 10px;font-size:15px">画像(Gemini)</h3><div class="gallery">${imgs.map((i) => `
+        <figure><a href="${fileURL(i.path)}" target="_blank" rel="noopener"><img src="${fileURL(i.path)}?m=${encodeURIComponent(i.mtime)}" alt="${esc(i.path)}" class="${/key_visual/.test(i.path) ? "wide" : ""}" loading="lazy"></a>
+        <figcaption>${esc(i.path.split("/").pop())}</figcaption></figure>`).join("")}</div></div>` : ""}</div>`;
+    return;
+  }
+  if (key === "@cards") {
+    const cards = arts.filter((a) => /^scenario\/cards\/.+\.md$/.test(a.path));
+    r.innerHTML = `<p class="hint">読み込んでいます…</p>`;
+    const texts = await Promise.all(cards.map(getText));
+    if (ui.work !== key) return;
+    r.innerHTML = `<div class="src"><span>scenario/cards/(${cards.length} 枚)</span></div><div class="cardgrid">${texts.map((t) => `<article class="doc">${md(t)}</article>`).join("")}</div>`;
+    return;
+  }
+  const f = arts.find((a) => a.path === key);
+  if (!f) return;
+  const head = `<div class="src"><span>${esc(f.path)} ・ ${esc(fmtDate(f.mtime))} 更新</span><a href="${fileURL(f.path)}" target="_blank" rel="noopener">別のタブで開く</a></div>`;
+  if (f.kind === "html") { r.innerHTML = head + `<iframe sandbox src="${fileURL(f.path)}" title="${esc(f.path)}"></iframe>`; return; }
+  r.innerHTML = head + `<p class="hint">読み込んでいます…</p>`;
+  const t = await getText(f);
+  if (ui.work !== key) return;
+  let body;
+  if (f.kind === "md") body = `<article class="doc">${md(t)}</article>`;
+  else if (f.kind === "json") { let j = t; try { j = JSON.stringify(JSON.parse(t), null, 2); } catch {} body = `<div class="doc" style="max-width:none"><pre>${esc(j)}</pre></div>`; }
+  else body = `<div class="doc" style="max-width:none"><pre>${esc(t)}</pre></div>`;
+  r.innerHTML = head + body;
+}
+
+// 小さな Markdown の表示(見出し・段落・箇条書き・表・引用・コード・区切り線・太字・コード片)
+function md(src) {
+  const inline = (s) => esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  const lines = src.replace(/\r/g, "").split("\n");
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) {
+      const buf = []; i++;
+      while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++; out.push(`<pre><code>${esc(buf.join("\n"))}</code></pre>`); continue;
+    }
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) { const n = m[1].length; out.push(`<h${n}>${inline(m[2])}</h${n}>`); i++; continue; }
+    if (/^\s*(---|\*\*\*|___)\s*$/.test(l)) { out.push("<hr>"); i++; continue; }
+    if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const isSep = (r) => /^\s*\|?[\s:|-]+\|?\s*$/.test(r) && r.includes("-");
+      let html = "<div class=\"tw\"><table>";
+      rows.forEach((r, k) => {
+        if (isSep(r)) return;
+        const tag = k === 0 && rows[1] && isSep(rows[1]) ? "th" : "td";
+        html += "<tr>" + cells(r).map((c) => `<${tag}>${inline(c)}</${tag}>`).join("") + "</tr>";
+      });
+      out.push(html + "</table></div>"); continue;
+    }
+    if (/^>\s?/.test(l)) {
+      const buf = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, ""));
+      out.push(`<blockquote>${md(buf.join("\n"))}</blockquote>`); continue;
+    }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+      // 字下げで入れ子にする
+      const items = [];
+      while (i < lines.length && (/^\s*([-*+]|\d+[.)])\s+/.test(lines[i]) || (/^\s{2,}\S/.test(lines[i]) && items.length))) {
+        const mm = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+        if (mm) items.push({ ind: mm[1].length, ord: /\d/.test(mm[2]), text: mm[3] });
+        else items[items.length - 1].text += " " + lines[i].trim();
+        i++;
+      }
+      let html = "", stack = [];
+      for (const it of items) {
+        while (stack.length && it.ind < stack[stack.length - 1].ind) { html += `</li></${stack.pop().tag}>`; }
+        if (!stack.length || it.ind > stack[stack.length - 1].ind) { const tag = it.ord ? "ol" : "ul"; stack.push({ ind: it.ind, tag }); html += `<${tag}><li>`; }
+        else html += "</li><li>";
+        html += inline(it.text);
+      }
+      while (stack.length) html += `</li></${stack.pop().tag}>`;
+      out.push(html); continue;
+    }
+    if (!l.trim()) { i++; continue; }
+    const buf = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|>|\s*\||\s*([-*+]|\d+[.)])\s+)/.test(lines[i])) buf.push(lines[i++]);
+    out.push(`<p>${buf.map(inline).join("<br>")}</p>`);
+  }
+  return out.join("\n");
 }
 
 function renderFlow(d) {
@@ -469,6 +708,7 @@ function renderFiles(d) {
 }
 
 function bind(d) {
+  bindViewTabs();
   $("#stopBtn")?.addEventListener("click", async () => {
     // 押し間違えで止めないよう、2 回押させる
     const b = $("#stopBtn");
