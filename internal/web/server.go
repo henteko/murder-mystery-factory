@@ -213,6 +213,7 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 	d.Plays = plays(dir)
 	d.Artifacts = artifacts(dir)
 	d.MMCheck = mmcheckUsage(dir)
+	placeEvents(d.MMCheck.Events, st)
 	d.Redos = redos(st)
 	for _, t := range runTerminals(live, st.RunID) {
 		d.Terminals = append(d.Terminals, t)

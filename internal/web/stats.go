@@ -3,6 +3,7 @@ package web
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -21,15 +22,16 @@ import (
 // Bash で mmcheck(または同じ検査をする mmf gate scenario)を呼んだ回数と、その結果に違反や条件の不足が出た回数を数える。
 
 type mmcheckStats struct {
-	Calls      int            `json:"calls"`      // エージェントが mmcheck を使った回数
-	Violations int            `json:"violations"` // そのうち違反・条件の不足・書式の誤りが出た回数(エージェントが直したきっかけ)
-	BySub      map[string]int `json:"by_sub"`
-	ByRole     []roleCount    `json:"by_role"`
-	Codes      map[string]int `json:"codes"`      // 出た規則のコード(呼び出しごとに 1 回)
-	Unmet      map[string]int `json:"unmet"`      // 満たさなかった合格条件
-	GateRuns   int            `json:"gate_runs"`  // Go の mmcheck の検査の回数
-	GateFails  int            `json:"gate_fails"` // そのうち差し戻した回数
-	Sessions   int            `json:"sessions"`   // 読んだ会話記録の数
+	Calls      int              `json:"calls"`      // エージェントが mmcheck を使った回数
+	Violations int              `json:"violations"` // そのうち違反・条件の不足・書式の誤りが出た回数(エージェントが直したきっかけ)
+	BySub      map[string]int   `json:"by_sub"`
+	ByRole     []roleCount      `json:"by_role"`
+	Codes      map[string]int   `json:"codes"`      // 出た規則のコード(呼び出しごとに 1 回)
+	Unmet      map[string]int   `json:"unmet"`      // 満たさなかった合格条件
+	GateRuns   int              `json:"gate_runs"`  // Go の mmcheck の検査の回数
+	GateFails  int              `json:"gate_fails"` // そのうち差し戻した回数
+	Sessions   int              `json:"sessions"`   // 読んだ会話記録の数
+	Events     []violationEvent `json:"events"`     // 見つけて直したもの(時系列)
 }
 
 type roleCount struct {
@@ -40,13 +42,25 @@ type roleCount struct {
 
 // fileStats は会話記録 1 つ分の集計。
 type fileStats struct {
-	role  string
-	calls map[string]int // サブコマンド → 回数
-	viols int
-	codes map[string]int
-	unmet map[string]int
-	mtime time.Time
-	size  int64
+	role   string
+	calls  map[string]int // サブコマンド → 回数
+	viols  int
+	codes  map[string]int
+	unmet  map[string]int
+	events []violationEvent
+	mtime  time.Time
+	size   int64
+}
+
+// violationEvent は、エージェントが mmcheck で違反・不足を見つけた 1 回分。
+type violationEvent struct {
+	At        time.Time `json:"at"`
+	Role      string    `json:"role"`
+	Findings  []string  `json:"findings"`         // 見つけたもの(規則のコード・説明・箇所・ヒント、満たさなかった条件)
+	Remark    string    `json:"remark,omitempty"` // 見つけた直後にエージェントが書いたこと(どう直すか)
+	Iteration int       `json:"iteration,omitempty"`
+	Phase     string    `json:"phase,omitempty"`
+	PhaseName string    `json:"phase_label,omitempty"`
 }
 
 var (
@@ -106,7 +120,12 @@ func mmcheckUsage(runDir string) mmcheckStats {
 		}
 		rc.Calls += n
 		rc.Violations += fs.viols
+		for _, ev := range fs.events {
+			ev.Role = fs.role
+			out.Events = append(out.Events, ev)
+		}
 	}
+	sort.Slice(out.Events, func(i, j int) bool { return out.Events[i].At.Before(out.Events[j].At) })
 	for _, rc := range byRole {
 		out.ByRole = append(out.ByRole, *rc)
 	}
@@ -145,14 +164,16 @@ func scanTranscript(path string) *fileStats {
 	defer f.Close()
 	fs := &fileStats{role: "", calls: map[string]int{}, codes: map[string]int{}, unmet: map[string]int{}, mtime: st.ModTime(), size: st.Size()}
 	uses := map[string][]string{} // tool_use の id → 呼んだサブコマンド
+	var pending *violationEvent   // 説明をまだ拾っていない違反
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 64<<20)
 	lines := 0
 	for sc.Scan() {
 		lines++
 		var o struct {
-			Type    string `json:"type"`
-			Message struct {
+			Type      string    `json:"type"`
+			Timestamp time.Time `json:"timestamp"`
+			Message   struct {
 				Content json.RawMessage `json:"content"`
 			} `json:"message"`
 		}
@@ -175,11 +196,16 @@ func scanTranscript(path string) *fileStats {
 			Input     json.RawMessage `json:"input"`
 			ToolUseID string          `json:"tool_use_id"`
 			Content   json.RawMessage `json:"content"`
+			Text      string          `json:"text"`
 		}
 		if json.Unmarshal(o.Message.Content, &blocks) != nil {
 			continue
 		}
 		for _, b := range blocks {
+			if pending != nil && o.Type == "assistant" && b.Type == "text" && strings.TrimSpace(b.Text) != "" {
+				pending.Remark = truncate(strings.Join(strings.Fields(b.Text), " "), 240)
+				pending = nil
+			}
 			switch {
 			case b.Type == "tool_use" && b.Name == "Bash":
 				var in struct {
@@ -195,6 +221,7 @@ func scanTranscript(path string) *fileStats {
 				}
 				if len(subs) > 0 {
 					uses[b.ID] = subs
+					pending = nil // 次の検査に移ったので、前の違反の説明はもう拾わない
 				}
 			case b.Type == "tool_result" && uses[b.ToolUseID] != nil:
 				res := strings.ReplaceAll(contentText(b.Content), `\"`, `"`)
@@ -206,8 +233,17 @@ func scanTranscript(path string) *fileStats {
 						checked = true
 					}
 				}
-				if checked && violated(res) {
+				var found []string
+				if checked {
+					found = parseFindings(res)
+				}
+				if checked && (violated(res) || len(found) > 0) {
 					fs.viols++
+					if len(found) == 0 {
+						found = []string{"違反・不足あり(詳しい内容は読めませんでした)"}
+					}
+					fs.events = append(fs.events, violationEvent{At: o.Timestamp, Findings: found})
+					pending = &fs.events[len(fs.events)-1]
 					seen := map[string]bool{}
 					for _, m := range codeRe.FindAllStringSubmatch(res, -1) {
 						if !seen[m[1]] {
@@ -233,6 +269,159 @@ func scanTranscript(path string) *fileStats {
 	statsCache[path] = fs
 	statsMu.Unlock()
 	return fs
+}
+
+// parseFindings は mmcheck(または mmf gate)の出力から、見つかった違反と満たさなかった条件を文章にする。
+// 出力が JSON ならそこから読み、エージェントが整形して表示したものなら表示から拾う。
+func parseFindings(res string) []string {
+	if obj := firstJSON(res); obj != nil {
+		if f := jsonFindings(obj); len(f) > 0 {
+			return f
+		}
+	}
+	return looseFindings(res)
+}
+
+func firstJSON(s string) map[string]any {
+	i := strings.IndexByte(s, '{')
+	for tries := 0; i >= 0 && tries < 20; tries++ {
+		var m map[string]any
+		if json.NewDecoder(strings.NewReader(s[i:])).Decode(&m) == nil {
+			return m
+		}
+		j := strings.IndexByte(s[i+1:], '{')
+		if j < 0 {
+			break
+		}
+		i += 1 + j
+	}
+	return nil
+}
+
+func jsonFindings(obj map[string]any) []string {
+	var out []string
+	srcs := []map[string]any{obj}
+	if det, ok := obj["details"].(map[string]any); ok {
+		for _, k := range []string{"check", "stats"} {
+			if m, ok := det[k].(map[string]any); ok {
+				srcs = append(srcs, m)
+			}
+		}
+	}
+	for _, src := range srcs {
+		if ds, ok := src["diagnostics"].([]any); ok {
+			for _, x := range ds {
+				d, _ := x.(map[string]any)
+				var args []string
+				if as, ok := d["args"].([]any); ok {
+					for _, a := range as {
+						if am, ok := a.(map[string]any); ok {
+							args = append(args, fmt.Sprintf("%v=%v", am["name"], am["value"]))
+						}
+					}
+				}
+				line := fmt.Sprintf("[%v] %v", d["code"], d["message"])
+				if len(args) > 0 {
+					line += "(" + strings.Join(args, ", ") + ")"
+				}
+				if h, _ := d["hint"].(string); h != "" {
+					line += " → " + h
+				}
+				out = append(out, line)
+			}
+		}
+		if ie, ok := src["input_error"].(map[string]any); ok {
+			out = append(out, fmt.Sprintf("[書式の誤り] %v(%v)", ie["message"], ie["path"]))
+		}
+		if rs, ok := src["requirements"].([]any); ok {
+			for _, x := range rs {
+				r, _ := x.(map[string]any)
+				if ok, _ := r["ok"].(bool); ok {
+					continue
+				}
+				if m, _ := r["message"].(string); m != "" {
+					out = append(out, "[条件の不足] "+m)
+				} else {
+					out = append(out, fmt.Sprintf("[条件の不足] %v", r["expr"]))
+				}
+			}
+		}
+	}
+	return dedupe(out)
+}
+
+var (
+	looseDiag = regexp.MustCompile(`['"]code['"]:\s*['"]([A-Z]\d{3})['"][^{}]*?['"]message['"]:\s*['"]([^'"]+)['"]`)
+	looseHint = regexp.MustCompile(`['"]hint['"]:\s*['"]([^'"]+)['"]`)
+	looseArg  = regexp.MustCompile(`['"]name['"]:\s*['"]([^'"]+)['"],\s*['"]value['"]:\s*['"]([^'"]+)['"]`)
+	looseReq  = regexp.MustCompile(`['"]expr['"]:\s*['"]([^'"]+)['"],\s*['"]message['"]:\s*['"]([^'"]+)['"]`)
+	looseText = regexp.MustCompile(`(?m)^(?:error|warning)\s+([A-Z]\d{3})\s+(.+)$`)
+	looseNG   = regexp.MustCompile(`(?m)^\s*(?:NG|FAIL|✗)\s+(.+)$`)
+)
+
+func looseFindings(res string) []string {
+	var out []string
+	ms := looseDiag.FindAllStringSubmatchIndex(res, -1)
+	for k, m := range ms {
+		code, msg := res[m[2]:m[3]], res[m[4]:m[5]]
+		end := min(len(res), m[1]+600)
+		if k+1 < len(ms) && ms[k+1][0] < end {
+			end = ms[k+1][0] // 次の違反の手前まで
+		}
+		tail := res[m[0]:end]
+		var args []string
+		for _, a := range looseArg.FindAllStringSubmatch(tail, 4) {
+			args = append(args, a[1]+"="+a[2])
+		}
+		line := "[" + code + "] " + msg
+		if len(args) > 0 {
+			line += "(" + strings.Join(args, ", ") + ")"
+		}
+		if h := looseHint.FindStringSubmatch(tail); h != nil {
+			line += " → " + h[1]
+		}
+		out = append(out, line)
+	}
+	for _, m := range looseReq.FindAllStringSubmatch(res, -1) {
+		out = append(out, "[条件の不足] "+m[2])
+	}
+	for _, m := range looseText.FindAllStringSubmatch(res, -1) {
+		out = append(out, "["+m[1]+"] "+strings.TrimSpace(m[2]))
+	}
+	for _, m := range looseNG.FindAllStringSubmatch(res, -1) {
+		out = append(out, "[条件の不足] "+strings.TrimSpace(m[1]))
+	}
+	return dedupe(out)
+}
+
+func dedupe(xs []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, x := range xs {
+		x = truncate(x, 300)
+		if !seen[x] {
+			seen[x] = true
+			out = append(out, x)
+		}
+	}
+	if len(out) > 10 {
+		out = append(out[:10], fmt.Sprintf("ほか %d 件", len(out)-10))
+	}
+	return out
+}
+
+// placeEvents は、見つけた時刻から、そのときの反復とフェーズを当てる。
+func placeEvents(evs []violationEvent, st *state.State) {
+	for i := range evs {
+		evs[i].Iteration, evs[i].Phase = st.Iteration, st.Phase
+		for _, h := range st.History {
+			if h.At.After(evs[i].At) {
+				evs[i].Iteration, evs[i].Phase = h.Iteration, h.From
+				break
+			}
+		}
+		evs[i].PhaseName = phaseLabels[evs[i].Phase]
+	}
 }
 
 func violated(out string) bool {

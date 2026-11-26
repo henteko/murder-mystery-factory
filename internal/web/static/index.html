@@ -192,6 +192,16 @@ table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
 .chip { font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; font-variant-numeric: tabular-nums; }
 .chip.ng { border-color: var(--ng); color: var(--ng); background: var(--ng-bg); }
 .sub-h { font-size: 13px; margin: 14px 0 4px; color: var(--ink-soft); }
+.vlist { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-height: 560px; overflow: auto; border-top: 1px solid var(--line); }
+.vlist > li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.vlist time { color: var(--ink-faint); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.vlist .where { font-weight: 700; }
+.vlist .where span { font-weight: 400; color: var(--ink-faint); font-size: 12px; margin-left: 6px; }
+.vlist ul { margin: 4px 0 0; padding-left: 1.1em; font-size: 13px; }
+.vlist ul li { margin: 2px 0; }
+.vlist .code { font-family: var(--mono); font-size: 12px; color: var(--ng); font-weight: 700; }
+.vlist .remark { margin-top: 6px; font-size: 13px; color: var(--ok); }
+.vlist .remark::before { content: "エージェント: "; font-weight: 700; }
 
 /* 成果物 */
 .viewtabs { display: flex; gap: 4px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
@@ -689,6 +699,14 @@ function renderMMCheck(d) {
           <p class="hint">行にカーソルを合わせると、最後に差し戻した理由が出ます。利用者の指示で飛ばした分は数えていません。</p>` : `<p class="hint">まだ差し戻しはありません</p>`}
       </div>
     </div>
+    ${(m.events || []).length ? `<p class="sub-h" style="margin-top:20px">エージェントが mmcheck で見つけて直したもの(時系列 ・ ${m.events.length} 回)</p>
+    <ol class="vlist">${m.events.slice().reverse().map((e) => `
+      <li><time>${esc(fmtTime(e.at))}</time><div>
+        <div class="where">${esc(e.phase_label || label(e.phase) || "")}<span>#${e.iteration || "?"} ・ ${esc(ROLE_LABEL[e.role] || e.role)}</span></div>
+        <ul>${e.findings.map((f) => { const mm = f.match(/^\[([^\]]+)\]\s*(.*)$/); return `<li>${mm ? `<span class="code">${esc(mm[1])}</span> ${esc(mm[2])}` : esc(f)}</li>`; }).join("")}</ul>
+        ${e.remark ? `<div class="remark">${esc(e.remark)}</div>` : ""}
+      </div></li>`).join("")}</ol>
+    <p class="hint">新しい順。「エージェント:」は、見つけた直後にエージェントが書いた説明です(書いていないこともあります)。</p>` : ""}
   </section>`;
 }
 
