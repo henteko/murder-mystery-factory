@@ -26,6 +26,16 @@ bin/mmf resume --more-entries scenario.testplay=4 runs/<run-id>   # 上限に達
 bin/mmf resume --goto synopsis.draft runs/<run-id>   # 途中のフェーズを合格したことにして、指定のフェーズから続ける(履歴に by: user で残る)
 ```
 
+### ブラウザで見る・始める
+
+```sh
+bin/mmf serve          # http://127.0.0.1:8765/ を開く
+```
+
+生成ごとに、フェーズの進み具合(入った回数と上限)、最近の遷移、動いているエージェント、検査とレビューの指摘(must / should と直し方)、テストプレイの判定と会話、成果物(シナリオ・資料・あらすじ・PV の動画と画像)、マスターの作業ログを見られる。実行中は 3 秒ごとに更新する。
+
+「新しい生成」から生成を始め、「止める」「再開する」(フェーズの指定、制限時間の変更、上限の追加)もここからできる。生成はそれぞれ hc の端末(`mmf-<id の末尾 4 文字>`)で動くので、`mmf serve` を止めても続く。`mmf serve` 自体は hc の外で動かしてよい。待ち受けはこのパソコンの中(127.0.0.1)だけ。
+
 生成ごとの作業ディレクトリは `runs/<run-id>/`。trust 済みのこのリポジトリの中に置く(外に置くと、サブエージェントが trust の確認画面で止まる)。
 
 | オプション | 既定 | 意味 |
@@ -59,7 +69,8 @@ git --git-dir=runs/<id>/.history --work-tree=runs/<id> log --oneline
 
 | パス | 中身 |
 |---|---|
-| `cmd/mmf/` | CLI。`run` `resume` `status` と、マスター・エージェント用の `agent` `wait` `player` `ask` `note` `gate` |
+| `internal/web/` | `mmf serve` のダッシュボード(画面はバイナリに埋め込み) |
+| `cmd/mmf/` | CLI。`run` `resume` `status` `serve` と、マスター・エージェント用の `agent` `wait` `player` `ask` `note` `gate` |
 | `internal/loop/` | Ralph loop。マスターの起動、報告の確認、ゲート、制限時間と上限 |
 | `internal/gate/` | Go 側の検査(mmcheck、テストプレイ、レビュー、PV、最終) |
 | `internal/agent/` | hc でのサブエージェント・プレイヤーの起動と、テストプレイの中継 |

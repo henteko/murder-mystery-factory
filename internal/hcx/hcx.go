@@ -22,6 +22,7 @@ type RunOpts struct {
 	Labels   map[string]string
 	BG       bool
 	NoNotify bool
+	NoParent bool // 親を付けない(起動した側が終わっても続く)
 }
 
 func (o RunOpts) args() []string {
@@ -40,6 +41,9 @@ func (o RunOpts) args() []string {
 	}
 	if o.NoNotify {
 		a = append(a, "--no-notify")
+	}
+	if o.NoParent {
+		a = append(a, "--no-parent")
 	}
 	return a
 }
@@ -152,6 +156,7 @@ type Info struct {
 	Cwd      string          `json:"cwd"`
 	ExitCode *int            `json:"exit_code"`
 	Reason   string          `json:"reason"`
+	Argv     []string        `json:"argv"`
 }
 
 // StatusWord は status の 1 語。
@@ -197,8 +202,14 @@ type LsEntry struct {
 	Address string            `json:"address"`
 	Name    string            `json:"name"`
 	State   string            `json:"state"`
+	Status  json.RawMessage   `json:"status"`
+	Agent   string            `json:"agent"`
+	Cwd     string            `json:"cwd"`
 	Labels  map[string]string `json:"labels"`
 }
+
+// StatusWord は status の 1 語。
+func (e LsEntry) StatusWord() string { return WaitResult{Status: e.Status}.StatusWord() }
 
 // Ls は生きている端末の一覧。
 func (h HC) Ls() ([]LsEntry, error) {

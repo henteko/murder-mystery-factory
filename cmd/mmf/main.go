@@ -23,6 +23,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -37,6 +39,7 @@ import (
 	"github.com/henteko/murder-mystery-factory/internal/hcx"
 	"github.com/henteko/murder-mystery-factory/internal/loop"
 	"github.com/henteko/murder-mystery-factory/internal/state"
+	"github.com/henteko/murder-mystery-factory/internal/web"
 )
 
 func main() {
@@ -47,7 +50,7 @@ func main() {
 	cmds := map[string]func([]string) error{
 		"run": cmdRun, "resume": cmdResume, "status": cmdStatus,
 		"agent": cmdAgent, "wait": cmdWait, "player": cmdPlayer, "ask": cmdAsk, "note": cmdNote,
-		"gate": cmdGate,
+		"gate": cmdGate, "serve": cmdServe,
 	}
 	f, ok := cmds[os.Args[1]]
 	if !ok {
@@ -65,6 +68,7 @@ func usage() {
   mmf run --players 4 --duration 180 --setting "孤島の洋館" [--scenario-budget 10m] [--testplay-limit 10m]
   mmf resume [--scenario-budget 30m] [--reset-budget] [--testplay-limit 25m] [--more-entries phase=n]... [--goto phase] <run>
   mmf status <run>
+  mmf serve [--addr 127.0.0.1:8765]     ブラウザで進み具合を見て、生成を始める
 補助(マスターとエージェント用): agent, wait, player, ask, note, gate
 `)
 }
@@ -84,6 +88,7 @@ func cmdRun(args []string) error {
 	agentModel := fs.String("agent-model", "", "サブエージェントのモデル")
 	playerModel := fs.String("player-model", "", "プレイヤーのモデル")
 	perm := fs.String("permission-mode", "", "claude の --permission-mode(既定 auto)")
+	runID := fs.String("id", "", "生成の ID(省略時は日時から作る。mmf serve が使う)")
 	_ = fs.Parse(args)
 	if *setting == "" {
 		return errors.New("--setting を指定してください")
@@ -117,7 +122,12 @@ func cmdRun(args []string) error {
 		return err
 	}
 
-	id := time.Now().Format("20060102-150405") + "-" + randHex(2)
+	id := *runID
+	if id == "" {
+		id = time.Now().Format("20060102-150405") + "-" + randHex(2)
+	} else if !validRunID(id) {
+		return fmt.Errorf("生成の ID は英数字と - だけで書いてください: %q", id)
+	}
 	abs, err := filepath.Abs(*runsDir)
 	if err != nil {
 		return err
@@ -262,6 +272,43 @@ func cmdStatus(args []string) error {
 		fmt.Printf("  %s #%d %s → %s [%s] %s\n", h.At.Format("15:04:05"), h.Iteration, h.From, h.To, h.By, short(h.Note))
 	}
 	return nil
+}
+
+// ---- serve ----
+
+func cmdServe(args []string) error {
+	fs := flag.NewFlagSet("serve", flag.ExitOnError)
+	addr := fs.String("addr", "127.0.0.1:8765", "待ち受けるアドレス(このパソコンの中だけにする)")
+	runsDir := fs.String("runs", "runs", "生成ごとの作業ディレクトリを置く場所")
+	mmfBin := fs.String("mmf", "", "生成を始めるときに使う mmf(省略時はこのバイナリ。試験用)")
+	_ = fs.Parse(args)
+	host, _, err := net.SplitHostPort(*addr)
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(host); host != "localhost" && (ip == nil || !ip.IsLoopback()) {
+		return errors.New("--addr はこのパソコンの中のアドレス(127.0.0.1 か localhost)にしてください")
+	}
+	abs, err := filepath.Abs(*runsDir)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(abs, 0o755); err != nil {
+		return err
+	}
+	wd, _ := os.Getwd()
+	self, _ := os.Executable()
+	if *mmfBin != "" {
+		self = *mmfBin
+	}
+	cfg := config.Default()
+	if cfg.HC == "" {
+		return errors.New("hc が見つかりません")
+	}
+	s := &web.Server{RunsDir: abs, WorkDir: wd, MMF: self, HC: hcx.HC{Bin: cfg.HC}}
+	fmt.Printf("mmf のダッシュボード: http://%s/\n生成の置き場所: %s\n", *addr, abs)
+	srv := &http.Server{Addr: *addr, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	return srv.ListenAndServe()
 }
 
 // ---- 補助コマンド(マスターとエージェント用) ----
@@ -493,6 +540,18 @@ func setIf(dst *string, v string) {
 	if v != "" {
 		*dst = v
 	}
+}
+
+func validRunID(id string) bool {
+	if id == "" || len(id) > 64 {
+		return false
+	}
+	for _, r := range id {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-') {
+			return false
+		}
+	}
+	return true
 }
 
 func randHex(n int) string {
