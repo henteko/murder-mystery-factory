@@ -145,7 +145,9 @@ type WaitOutcome struct {
 }
 
 // Wait は名前の端末がすべて止まるまで待つ。max を過ぎたら kill する。
-// 終わった端末は kill して片付ける(keep なら残す)。
+// 仕事を終えた(done・idle)端末は kill して片付ける(keep なら残す)。
+// blocked(許可の確認などで止まっている)・error の端末は kill せずに残し、画面の末尾を返す。
+// 呼び出した側が画面を見て、続けさせるか `mmf kill` で止めるかを決める。
 func (e Env) Wait(names []string, max time.Duration, keep bool) []WaitOutcome {
 	deadline := time.Now().Add(max)
 	out := make([]WaitOutcome, len(names))
@@ -174,13 +176,27 @@ func (e Env) Wait(names []string, max time.Duration, keep bool) []WaitOutcome {
 				st = "exited"
 			}
 			out[i].Status = st
-			if st != "done" && st != "idle" {
+			finished := st == "done" || st == "idle" || st == "exited"
+			if !finished || st == "exited" {
 				out[i].Screen = e.screen(t)
 			}
-			if !keep {
+			if finished && !keep {
 				_ = e.HC.Kill(t)
 			}
 			break
+		}
+	}
+	return out
+}
+
+// Kill は名前の端末を止める。
+func (e Env) Kill(names []string) []WaitOutcome {
+	out := make([]WaitOutcome, len(names))
+	for i, n := range names {
+		t := e.TermName(n)
+		out[i] = WaitOutcome{Name: t, Status: "killed"}
+		if err := e.HC.Kill(t); err != nil {
+			out[i].Status, out[i].Screen = "error", err.Error()
 		}
 	}
 	return out

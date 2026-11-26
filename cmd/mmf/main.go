@@ -8,8 +8,9 @@
 //
 //	mmf agent  --role R --name N --task T [--wait]   サブエージェントを起動する
 //	mmf wait   [--max 秒] <name>...                  サブエージェントを待つ
+//	mmf kill   <name>...                             サブエージェントを止める
 //	mmf player --round R --tp N --char C --name N --handout F   テストプレイのプレイヤーを起動する
-//	mmf ask    --round R --tp N --name N <メッセージ>  プレイヤーに話しかけて返答を得る
+//	mmf ask    --round R --tp N --name N [--file F] [--attach F]... [<メッセージ>]  プレイヤーに話しかけて返答を得る
 //	mmf note   --round R --tp N <メモ>                テストプレイのログにメモを残す
 //	mmf gate   scenario|pv                           Go 側の検査を実行して結果を表示する
 package main
@@ -50,7 +51,7 @@ func main() {
 	cmds := map[string]func([]string) error{
 		"run": cmdRun, "resume": cmdResume, "status": cmdStatus,
 		"agent": cmdAgent, "wait": cmdWait, "player": cmdPlayer, "ask": cmdAsk, "note": cmdNote,
-		"gate": cmdGate, "serve": cmdServe,
+		"gate": cmdGate, "serve": cmdServe, "kill": cmdKill,
 	}
 	f, ok := cmds[os.Args[1]]
 	if !ok {
@@ -69,7 +70,7 @@ func usage() {
   mmf resume [--scenario-budget 30m] [--reset-budget] [--testplay-limit 25m] [--more-entries phase=n]... [--goto phase] <run>
   mmf status <run>
   mmf serve [--addr 127.0.0.1:8765]     ブラウザで進み具合を見て、生成を始める
-補助(マスターとエージェント用): agent, wait, player, ask, note, gate
+補助(マスターとエージェント用): agent, wait, kill, player, ask, note, gate
 `)
 }
 
@@ -398,15 +399,31 @@ func cmdAsk(args []string) error {
 	tp := fs.Int("tp", 0, "何回目のプレイか")
 	name := fs.String("name", "", "プレイヤーの端末の短い名前")
 	timeout := fs.Duration("timeout", 3*time.Minute, "返答を待つ上限")
+	file := fs.String("file", "", "メッセージをこのファイルから読む")
+	var attach multiFlag
+	fs.Var(&attach, "attach", "このファイルの中身をメッセージの後ろに付ける(探索カードなど。何度でも指定できる)")
 	_ = fs.Parse(args)
 	env, err := loadEnv(*run)
 	if err != nil {
 		return err
 	}
 	msg := strings.Join(fs.Args(), " ")
-	if msg == "-" || msg == "" {
+	if *file != "" {
+		b, err := os.ReadFile(*file)
+		if err != nil {
+			return err
+		}
+		msg = strings.TrimSpace(msg + "\n\n" + string(b))
+	} else if msg == "-" {
 		b, _ := io.ReadAll(os.Stdin)
 		msg = string(b)
+	}
+	for _, a := range attach {
+		b, err := os.ReadFile(a)
+		if err != nil {
+			return err
+		}
+		msg = strings.TrimSpace(msg) + "\n\n" + strings.TrimSpace(string(b))
 	}
 	if *round < 1 || *tp < 1 || *name == "" || strings.TrimSpace(msg) == "" {
 		return errors.New("--round、--tp、--name とメッセージを指定してください")
@@ -417,6 +434,20 @@ func cmdAsk(args []string) error {
 	}
 	fmt.Println(reply)
 	return nil
+}
+
+func cmdKill(args []string) error {
+	fs := flag.NewFlagSet("kill", flag.ExitOnError)
+	run := fs.String("run", "", "生成のディレクトリ")
+	_ = fs.Parse(args)
+	env, err := loadEnv(*run)
+	if err != nil {
+		return err
+	}
+	if fs.NArg() == 0 {
+		return errors.New("止めるエージェントの名前を指定してください")
+	}
+	return printJSON(env.Kill(fs.Args()))
 }
 
 func cmdNote(args []string) error {
@@ -463,6 +494,12 @@ func cmdGate(args []string) error {
 }
 
 // ---- 補助 ----
+
+// multiFlag は何度でも指定できる文字列のオプション。
+type multiFlag []string
+
+func (m *multiFlag) String() string     { return strings.Join(*m, ",") }
+func (m *multiFlag) Set(v string) error { *m = append(*m, v); return nil }
 
 // entriesFlag は --more-entries phase=n の集まり。
 type entriesFlag map[string]int
