@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/henteko/murder-mystery-factory/internal/config"
 )
 
 // srcInPackage は HyperFrames のパッケージの中の効果音の場所。
@@ -44,6 +46,7 @@ func Ensure(assets, hfVersion, npx string) (string, error) {
 	pkg := "hyperframes@" + hfVersion
 	cmd := exec.Command(npm, "pack", pkg, "--silent", "--pack-destination", tmp)
 	cmd.Dir = tmp
+	cmd.Env = config.NpxEnv(npm) // npm は「#!/usr/bin/env node」なので、隣の node で動かす
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("npm pack %s に失敗しました: %v: %s", pkg, err, strings.TrimSpace(string(out)))

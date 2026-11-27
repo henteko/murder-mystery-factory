@@ -311,11 +311,14 @@ func cmdDoctor(args []string) error {
 	line(exists(cfg.HC), "hc", cfg.HC, "herdr-core(hc)を入れてください")
 	line(exists(cfg.MMCheck), "mmcheck", cfg.MMCheck, "https://github.com/henteko/murder-mystery-checker を clone して make go し、bin/mmcheck を PATH に通すか MMF_MMCHECK で指定してください")
 	line(exists(cfg.Npx), "npx", cfg.Npx, "Node.js を入れてください(HyperFrames を npx で動かします)")
+	if exists(cfg.Npx) {
+		line(config.NodeWorks(cfg.Npx), "node", filepath.Join(filepath.Dir(cfg.Npx), "node"), "node が起動しません(Homebrew の更新でライブラリが合わなくなったときは brew reinstall node)")
+	}
 	line(exists(cfg.FFprobe), "ffprobe", cfg.FFprobe, "ffmpeg を入れてください")
 	py, _ := exec.LookPath("python3")
 	line(py != "", "python3", py, "Python 3 を入れてください")
 	line(exists(filepath.Join(cfg.Assets, "pv-template")), "assets", cfg.Assets, "リポジトリのルートで実行するか、MMF_ASSETS で assets/ の場所を指定してください")
-	if dir, err := sfx.Ensure(cfg.Assets, cfg.HFVersion, cfg.Npx); err != nil {
+	if dir, err := sfx.Ensure(cfg.Assets, cfg.HFVersion, cfg.NpxPath()); err != nil {
 		line(false, "効果音", err.Error(), "ネットにつながる状態で mmf doctor をもう一度実行してください(npm で HyperFrames のパッケージを取得します)")
 	} else {
 		line(true, "効果音", dir+"(HyperFrames のパッケージから取り出したもの)", "")

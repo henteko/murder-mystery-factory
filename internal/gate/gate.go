@@ -280,7 +280,8 @@ func PV(cfg config.Config, runDir string) Result {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	out, code := run(ctx, pv, cfg.Npx, "--yes", hf, "check", "--json")
+	npx := cfg.NpxPath()
+	out, code := runEnv(ctx, pv, config.NpxEnv(npx), npx, "--yes", hf, "check", "--json")
 	var chk struct {
 		OK   bool `json:"ok"`
 		Lint struct {
@@ -307,7 +308,7 @@ func PV(cfg config.Config, runDir string) Result {
 		}
 		ctx2, cancel2 := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel2()
-		aout, _ := run(ctx2, pv, cfg.Npx, "--yes", hf, "audio", "renders/pv.mp4", "--json")
+		aout, _ := runEnv(ctx2, pv, config.NpxEnv(npx), npx, "--yes", hf, "audio", "renders/pv.mp4", "--json")
 		var au struct {
 			Items []struct {
 				Loudness struct {
@@ -383,8 +384,14 @@ func Final(cfg config.Config, runDir string, players int) Result {
 // ---- 補助 ----
 
 func run(ctx context.Context, dir, bin string, args ...string) ([]byte, int) {
+	return runEnv(ctx, dir, nil, bin, args...)
+}
+
+// runEnv は env(nil なら今の環境変数)で bin を動かす。
+func runEnv(ctx context.Context, dir string, env []string, bin string, args ...string) ([]byte, int) {
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
+	cmd.Env = env
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()

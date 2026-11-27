@@ -2,11 +2,13 @@
 package config
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -67,7 +69,7 @@ func Default() Config {
 		Claude:         lookPath("claude"),
 		HC:             lookPath("hc"),
 		MMF:            self,
-		Npx:            lookPath("npx"),
+		Npx:            WorkingNpx(),
 		FFprobe:        lookPath("ffprobe"),
 		HFVersion:      "0.9.92",
 		MasterModel:    "opus",
@@ -185,6 +187,74 @@ func lookPath(name string) string {
 		return abs
 	}
 	return p
+}
+
+// WorkingNpx は、PATH(と、よくある node の置き場所)の中から、隣の node が実際に起動する npx を探す。
+// npx は「#!/usr/bin/env node」で動くので、Homebrew の node の更新でライブラリが壊れた node が PATH の先にあると、
+// npx が動かない。そういう npx は飛ばし、動く node と組みになった npx を選ぶ。見つからなければ PATH の最初の npx。
+func WorkingNpx() string {
+	seen := map[string]bool{}
+	dirs := filepath.SplitList(os.Getenv("PATH"))
+	// hc の端末の PATH は、ふだんのシェルの PATH と違うことがあるので、よくある置き場所も探す
+	home, _ := os.UserHomeDir()
+	for _, g := range []string{
+		"/opt/homebrew/opt/node@*/bin", "/usr/local/opt/node@*/bin",
+		filepath.Join(home, ".local/share/mise/installs/node/*/bin"),
+		filepath.Join(home, ".nvm/versions/node/*/bin"),
+		filepath.Join(home, ".volta/bin"),
+	} {
+		m, _ := filepath.Glob(g)
+		dirs = append(dirs, m...)
+	}
+	for _, d := range dirs {
+		p := filepath.Join(d, "npx")
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
+		if _, err := os.Stat(p); err != nil {
+			continue
+		}
+		if NodeWorks(p) {
+			if abs, err := filepath.Abs(p); err == nil {
+				return abs
+			}
+			return p
+		}
+	}
+	return lookPath("npx")
+}
+
+// NpxPath は、使う npx。設定の npx の隣の node が起動しなければ(Homebrew の更新で壊れたなど)、動く npx を探し直す。
+func (c Config) NpxPath() string {
+	if c.Npx != "" && NodeWorks(c.Npx) {
+		return c.Npx
+	}
+	if w := WorkingNpx(); w != "" {
+		return w
+	}
+	return c.Npx
+}
+
+// NodeWorks は、npx の隣の node が起動するか。
+func NodeWorks(npx string) bool {
+	node := filepath.Join(filepath.Dir(npx), "node")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return exec.CommandContext(ctx, node, "--version").Run() == nil
+}
+
+// NpxEnv は、npx を、その隣の node で動かすための環境変数(PATH の先頭に npx のフォルダを置く)。
+func NpxEnv(npx string) []string {
+	env := os.Environ()
+	dir := filepath.Dir(npx)
+	for i, e := range env {
+		if strings.HasPrefix(e, "PATH=") {
+			env[i] = "PATH=" + dir + string(os.PathListSeparator) + strings.TrimPrefix(e, "PATH=")
+			return env
+		}
+	}
+	return append(env, "PATH="+dir)
 }
 
 func firstExisting(paths ...string) string {

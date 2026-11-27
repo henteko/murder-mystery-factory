@@ -286,7 +286,7 @@ func (r *Runner) preparePV() error {
 	dst := filepath.Join(r.RunDir, "pv")
 	if _, err := os.Stat(dst); err == nil {
 		if ms, _ := filepath.Glob(filepath.Join(dst, "assets", "sfx", "*.mp3")); len(ms) == 0 {
-			return sfx.CopyTo(r.Cfg.Assets, r.Cfg.HFVersion, r.Cfg.Npx, filepath.Join(dst, "assets", "sfx"))
+			return sfx.CopyTo(r.Cfg.Assets, r.Cfg.HFVersion, r.Cfg.NpxPath(), filepath.Join(dst, "assets", "sfx"))
 		}
 		return nil
 	}
@@ -306,7 +306,7 @@ func (r *Runner) preparePV() error {
 		_ = exec.Command("cp", b, filepath.Join(dst, "assets", "bgm")).Run()
 	}
 	// 効果音はリポジトリに入れていないので、HyperFrames のパッケージから取り出して置く。
-	if err := sfx.CopyTo(r.Cfg.Assets, r.Cfg.HFVersion, r.Cfg.Npx, filepath.Join(dst, "assets", "sfx")); err != nil {
+	if err := sfx.CopyTo(r.Cfg.Assets, r.Cfg.HFVersion, r.Cfg.NpxPath(), filepath.Join(dst, "assets", "sfx")); err != nil {
 		return fmt.Errorf("PV の効果音を用意できません: %w", err)
 	}
 	return nil
