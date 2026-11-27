@@ -400,7 +400,7 @@ func artifacts(dir string) []fileInfo {
 		"scenario/concept.md", "scenario/scenario.yaml", "scenario/gm-guide.md",
 		"scenario/handouts/*.md", "scenario/cards/*.md", "scenario/reading.html",
 		"synopsis.md",
-		"pv/pv.json", "pv/art/prompts.json", "pv/assets/img/*", "pv/renders/*.mp4",
+		"pv/STORYBOARD.md", "pv/voice.json", "pv/pv.json", "pv/art/prompts.json", "pv/assets/img/*", "pv/renders/*.mp4",
 		"requirements.req", "DONE",
 	}
 	var out []fileInfo

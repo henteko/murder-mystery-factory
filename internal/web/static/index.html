@@ -668,6 +668,8 @@ function worksGroups(arts) {
       ...by(/^requirements\.req$/).map((a) => ({ key: a.path, label: "合格条件", file: a })) ] },
     { name: "作るときの資料", entries: [
       ...by(/^scenario\/concept\.md$/).map((a) => ({ key: a.path, label: "骨子", file: a })),
+      ...by(/^pv\/STORYBOARD\.md$/).map((a) => ({ key: a.path, label: "PV の絵コンテ", file: a })),
+      ...by(/^pv\/voice\.json$/).map((a) => ({ key: a.path, label: "PV の台詞", file: a })),
       ...by(/^pv\/pv\.json$/).map((a) => ({ key: a.path, label: "PV の台本(pv.json)", file: a })),
       ...by(/^pv\/art\/prompts\.json$/).map((a) => ({ key: a.path, label: "画像の指示", file: a })) ] },
   ];

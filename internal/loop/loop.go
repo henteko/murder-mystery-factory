@@ -281,7 +281,7 @@ func deliverables() string {
 
 // ---- 準備と記録 ----
 
-// preparePV は PV の型を pv/ にコピーする(シナリオに固有の画像・声・書き出しは除く)。
+// preparePV は PV の道具箱を pv/ にコピーする(シナリオに固有の画像・声・書き出しは除く)。構成と HTML は pv-director がシナリオごとに作る。
 func (r *Runner) preparePV() error {
 	dst := filepath.Join(r.RunDir, "pv")
 	if _, err := os.Stat(dst); err == nil {
@@ -292,7 +292,7 @@ func (r *Runner) preparePV() error {
 	}
 	src := filepath.Join(r.Cfg.Assets, "pv-template")
 	if out, err := exec.Command("cp", "-R", src, dst).CombinedOutput(); err != nil {
-		return fmt.Errorf("PV の型をコピーできません: %v: %s", err, out)
+		return fmt.Errorf("PV の道具箱をコピーできません: %v: %s", err, out)
 	}
 	for _, d := range []string{"renders", "assets/img", "assets/voice", ".hyperframes", "tools/__pycache__"} {
 		_ = os.RemoveAll(filepath.Join(dst, d))

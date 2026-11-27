@@ -1,40 +1,5 @@
 {
   "model": "gemini-3.1-flash-image",
-  "style": "Japanese anime-style mystery illustration, semi-realistic cel shading, cinematic lighting, muted night palette of deep indigo and slate with warm amber lamp light, soft film grain, high detail. No text, no letters, no watermark, no logo, no frame, no border. No blood, no gore, no weapons.",
-  "images": [
-    {
-      "id": "key_visual",
-      "aspect": "16:9",
-      "prompt": "A hexagonal two-story Western-style mansion standing alone on a small rocky island at night, seen from the sea at a low angle. Six-sided roof with a central turret. Heavy clouds with the moon partly hidden, dark waves, a narrow stone pier. Exactly one window on the upper floor is lit with warm light. No people. Wide establishing shot with empty dark sky in the upper third for a title."
-    },
-    {
-      "id": "hime",
-      "aspect": "1:1",
-      "prompt": "Chest-up portrait of the 'princess' of a university hobby club: a 20-year-old woman with long wavy chestnut hair and a black ribbon, a frilly white blouse with a lace collar, a sweet practiced smile, looking at the viewer. Plain dark slate background with soft rim light. Centered, face in the upper half."
-    },
-    {
-      "id": "kaichou",
-      "ref": "hime",
-      "aspect": "1:1",
-      "prompt": "Chest-up portrait in exactly the same art style, lighting and background as the reference image: the president of a university game-making club, a 22-year-old man with neat black hair and thin silver glasses, a beige cardigan over a collared shirt, a small idol-fan enamel pin on the cardigan, a serious composed expression, looking at the viewer. Centered, face in the upper half."
-    },
-    {
-      "id": "kurose",
-      "ref": "hime",
-      "aspect": "1:1",
-      "prompt": "Chest-up portrait in exactly the same art style, lighting and background as the reference image: a quiet, elegant 21-year-old man from a wealthy family, a sleek black undercut with neatly combed bangs, a navy high-collared shirt under a tailored dark jacket with a small silver lapel pin, a calm unreadable expression, eyes slightly averted. Centered, face in the upper half. Nothing in his hands."
-    },
-    {
-      "id": "shimeji",
-      "ref": "hime",
-      "aspect": "1:1",
-      "prompt": "Chest-up portrait in exactly the same art style, lighting and background as the reference image: the scenario writer of a university game-making club, a 21-year-old man with messy mushroom-cut brown hair, a gray hoodie, dark circles under his eyes, a shy nervous smile, holding a thick stack of manuscript paper against his chest. Centered, face in the upper half."
-    },
-    {
-      "id": "ushirokawada",
-      "ref": "hime",
-      "aspect": "1:1",
-      "prompt": "Chest-up portrait in exactly the same art style, lighting and background as the reference image: a tall laid-back 23-year-old man with slightly long dark hair tied back, a worn black leather jacket over a white T-shirt, a lazy knowing half-smile, looking at the viewer from under his brows. Centered, face in the upper half."
-    }
-  ]
+  "style": "",
+  "images": []
 }

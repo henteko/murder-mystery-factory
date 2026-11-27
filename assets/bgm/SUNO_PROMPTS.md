@@ -1,8 +1,8 @@
 # Suno の BGM プロンプト
 
-PV の型(`../pv-template`)で使う BGM。ファクトリーは、シナリオの舞台と雰囲気に合う1曲をこの中から選ぶ。
+PV(`../pv-template` の道具箱)で使う BGM。ファクトリーは、シナリオの舞台と雰囲気に合う1曲をこの中から選ぶ。
 
-## 共通の約束(PV の型と合わせるため)
+## 共通の約束
 
 - **インストのみ**(Suno の Instrumental をオン)
 - **120 BPM・4/4拍子**: 1拍 = 0.5 秒、1小節 = 2 秒。PV のカットはこの拍に合わせる
@@ -85,11 +85,11 @@ emotional mystery trailer, solo piano opening, warm strings, slow build, cello m
 
 ## 選んだ曲
 
-`npx hyperframes beats <曲> --json` と `npx hyperframes audio <曲> --json` で測った値。PV の型(`../pv-template/pv.json` の `bgm`)には、`offset`(最初の拍の秒数)と `rate`(120 / BPM。120 BPM に揃える再生速度)をこのまま書く。音量 `volume` は 1.15 で完成品が約 -16.5 LUFS になった(bgm-01 で測定)。
+`npx hyperframes beats <曲> --json` と `npx hyperframes audio <曲> --json` で測った値。PV の `<audio>` には、`offset`(最初の拍の秒数)を `data-media-start` に、`rate`(120 / BPM。120 BPM に揃える再生速度)を拍に合わせたいときだけ `data-playback-rate` に書く。音量は、声がないとき `data-volume` 1.15 で完成品が約 -16.5 LUFS になった(bgm-01 で測定)。ナレーションの下に敷くなら 0.4 前後。
 
 | ファイル | プロンプト | 長さ | BPM | offset | rate | 音量(LUFS) | 合う舞台・雰囲気 |
 |---|---|---|---|---|---|---|---|
-| `bgm-01.mp3` | bgm-01 | 124.8 s | 120.0 | 0.075 | 1 | -16.0 | 館・孤島・山荘、シリアス(オタサーの姫の型で使用) |
+| `bgm-01.mp3` | bgm-01 | 124.8 s | 120.0 | 0.075 | 1 | -16.0 | 館・孤島・山荘、シリアス |
 | `bgm-02.mp3` | bgm-02 | 168.1 s | 125.0 | 0.135 | 0.96 | -15.0 | 学園、切なさ |
 | `bgm-03.mp3` | bgm-03 | 110.8 s | 122.4 | 0.225 | 0.98 | -15.2 | コミカルで不穏、サークル |
 | `bgm-04.mp3` | bgm-04 | 198.2 s | 120.0 | 2.505 | 1 | -14.6 | 和風(冒頭 2.5 秒は無音なので offset で飛ばす) |

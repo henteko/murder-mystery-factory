@@ -5,7 +5,7 @@
 - メインループは Ralph loop。Go の CLI が `claude -p`(マスター)を毎回まっさらな状態で呼び直し、マスターは [hc](#前提) で起動したサブエージェントに仕事を渡す
 - シナリオの矛盾と複雑度は [mmcheck](https://github.com/henteko/murder-mystery-checker) で検査する。合否は LLM ではなく Go が決める
 - テストプレイは、GM 役のエージェントがプレイヤー役のエージェントを人数分動かして行う
-- PV は HyperFrames で組み立て、画像と声は Gemini で作る
+- PV は、シナリオごとにエージェントが構成から設計して HyperFrames で組み立てる。画像と声は Gemini で作る
 
 設計は [docs/DESIGN.md](docs/DESIGN.md)。
 
@@ -97,7 +97,7 @@ bin/mmf serve          # http://127.0.0.1:8765/ を開く
 | `scenario/cards/*.md` | 探索カード |
 | `scenario/gm-guide.md` | GM 用解説 |
 | `synopsis.md` | あらすじ |
-| `pv/renders/pv.mp4` | PV |
+| `pv/renders/pv.mp4` | PV(設計は `pv/STORYBOARD.md`) |
 
 経緯は `progress.md`(マスターの作業ログ)、`mmf.log`(ループのログ)、`state.json`(遷移の履歴)、`feedback/`(検査とレビューの結果)、`logs/<反復>/`(マスターのプロンプトと出力、サブエージェントに渡したタスク)、`testplay/`(テストプレイの会話と判定)。反復ごとの状態は `runs/<id>/.history`(作業ツリーの外に置いた git)に commit される。
 
@@ -117,7 +117,8 @@ git --git-dir=runs/<id>/.history --work-tree=runs/<id> log --oneline
 | `internal/hcx/` | hc の呼び出し |
 | `internal/web/` | `mmf serve` のダッシュボード(画面はバイナリに埋め込み) |
 | `prompts/` | マスター(`master.md`、`phases/`)とエージェント(`agents/`)のプロンプト。バイナリに埋め込まれる |
-| `assets/pv-template/` | PV の型「証言の時計」(HyperFrames)。生成ごとに `runs/<id>/pv/` にコピーして使う |
+| `assets/pv-template/` | PV の道具箱(画像と声を作るスクリプト、決まり)。生成ごとに `runs/<id>/pv/` にコピーし、構成と HTML はシナリオごとに作る |
+| `assets/pv-examples/` | 過去に作った PV の HTML(HyperFrames の書き方の参考) |
 | `assets/bgm/` | PV の BGM 6 曲(Suno で作成。利用条件は `LICENSE.md`)と、そのプロンプト・測定値(`SUNO_PROMPTS.md`) |
 | `assets/requirements/` | mmcheck の合格条件(4 人用の基準。人数に合わせて `mmf` が調整する) |
 
@@ -129,7 +130,7 @@ go test ./...
 
 ## ライセンス
 
-コード、プロンプト、PV の型(HTML・スクリプト・文書)は [Apache License 2.0](LICENSE)。
+コード、プロンプト、PV の道具箱と例(HTML・スクリプト・文書)は [Apache License 2.0](LICENSE)。
 
 同梱している BGM(`assets/bgm/*.mp3`)は Apache License 2.0 の対象外で、[assets/bgm/LICENSE.md](assets/bgm/LICENSE.md) の条件に従う([Suno](https://suno.com/) の有料プランで作成)。
 

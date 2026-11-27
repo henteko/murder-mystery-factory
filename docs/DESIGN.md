@@ -119,8 +119,8 @@ final:    [Go: 全成果物を再検査] ─✗→ 該当フェーズへ戻す /
 | あらすじ | synopsis-writer | 事前情報だけで書くあらすじ | 公開される資料 | `synopsis.md` |
 | | spoiler-reviewer | ネタバレがないか(PV でも使う) | 成果物、真相 | `feedback/` |
 | | synopsis-reviewer | 惹きつける力、分かりやすさ | あらすじのみ | `feedback/` |
-| PV | pv-director | `pv.json`、BGM 選び、Gemini で画像と音声、ビルド | あらすじ、公開情報 | `pv/` |
-| | pv-reviewer | 静止画と音で確認(`pv-template/REVIEW.md` の観点) | 書き出した PV | `feedback/` |
+| PV | pv-director | シナリオごとの構成の設計(`STORYBOARD.md`)、BGM 選び、Gemini で画像と音声、HyperFrames の HTML を書いて書き出し | あらすじ、公開情報 | `pv/` |
+| | pv-reviewer | 静止画と音で確認。このシナリオならではの構成か、前の PV と同じ仕掛けでないか | 書き出した PV | `feedback/` |
 
 ## 8. Go 側の検査
 
@@ -191,6 +191,6 @@ murder-mystery-factory/
 ## 11. 外部の依存
 
 - mmcheck: PATH、`MMF_MMCHECK`、またはこのリポジトリと並べて clone した `murder-mystery-checker/bin/mmcheck`
-- PV の型・BGM・合格条件: リポジトリの `assets/`(`pv-template/`、`bgm/`、`requirements/`)
+- PV の道具箱・BGM・合格条件: リポジトリの `assets/`(`pv-template/`、`bgm/`、`requirements/`)。PV の構成は決まっておらず、pv-director がシナリオごとに設計して HTML まで書く。`assets/pv-examples/` は HyperFrames の書き方の参考
 - HyperFrames(`npx hyperframes`)、Python 3、Gemini(リポジトリのルートの `.env` の `GEMINI_API_KEY`。エージェントは hc の端末で動き、起動した側の環境変数が届かないため、ファイルで渡す)
 - hc(herdr-core)。`mmf` 自身も hc のターミナルの中で動かす
